@@ -1,6 +1,10 @@
 # Compiled Java artifacts
 *.class
 
+# Local environment & secret files
+.env
+.env.*
+
 # Source media archives (extracted frames are in /frames)
 *.zip
 *.mp4

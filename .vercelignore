@@ -1,0 +1,13 @@
+# Exclude local Java server, source archives, env files, and docs from Vercel static deployment
+Main.java
+*.class
+*.zip
+*.mp4
+*.pdf
+.env
+.env.*
+.git/
+.gitignore
+README.md
+DESIGN.md
+spare-parts-platform/
