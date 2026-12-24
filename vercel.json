@@ -10,6 +10,14 @@
     {
       "source": "/admin/",
       "destination": "/admin.html"
+    },
+    {
+      "source": "/security",
+      "destination": "/security.html"
+    },
+    {
+      "source": "/security/",
+      "destination": "/security.html"
     }
   ],
   "headers": [
@@ -32,7 +40,7 @@
       ]
     },
     {
-      "source": "/(|admin|admin\\.html|index\\.html)",
+      "source": "/(|admin|admin\\.html|security|security\\.html|index\\.html)",
       "headers": [
         {
           "key": "Cache-Control",

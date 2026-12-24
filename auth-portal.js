@@ -12,6 +12,7 @@
     ACCOUNTS: "aerolink_accounts_v2",
     SESSION: "aerolink_session_v2",
     ADMIN_SESSION: "aerolink_admin_session_v2",
+    SECURITY_SESSION: "aerolink_security_session_v2",
     BAGS: "aerolink_bags_v2",
     INCIDENTS: "aerolink_incidents_v2",
     AUDIT: "aerolink_audit_v2"
@@ -23,7 +24,16 @@
     PATH_NORM === "/admin" ||
     PATH_NORM.endsWith("/admin") ||
     PATH_NORM.endsWith("/admin.html");
-  const ACTIVE_SESSION_KEY = IS_ADMIN_PAGE ? STORAGE_KEYS.ADMIN_SESSION : STORAGE_KEYS.SESSION;
+  const IS_SECURITY_PAGE =
+    document.body?.dataset?.portalMode === "security" ||
+    PATH_NORM === "/security" ||
+    PATH_NORM.endsWith("/security") ||
+    PATH_NORM.endsWith("/security.html");
+  const ACTIVE_SESSION_KEY = IS_ADMIN_PAGE
+    ? STORAGE_KEYS.ADMIN_SESSION
+    : IS_SECURITY_PAGE
+    ? STORAGE_KEYS.SECURITY_SESSION
+    : STORAGE_KEYS.SESSION;
 
   // Pure-JS SHA-256 so password hashing works identically across HTTPS, HTTP localhost, and file://
   function sha256(ascii) {
@@ -410,8 +420,13 @@
   }
 
   function isRoleAllowedOnPage(role) {
-    if (IS_ADMIN_PAGE) return role === "admin" || role === "security";
+    if (IS_ADMIN_PAGE || IS_SECURITY_PAGE) return role === "admin" || role === "security";
     return role === "user";
+  }
+
+  function getActiveRoleConfig(role) {
+    if (IS_SECURITY_PAGE) return ROLE_CONFIG.security;
+    return ROLE_CONFIG[role] || ROLE_CONFIG.user;
   }
 
   function getStoredSession() {
@@ -626,7 +641,7 @@
   }
 
   function buildNavigationForRole(role) {
-    const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.user;
+    const cfg = getActiveRoleConfig(role);
     if (mainNav) {
       mainNav.innerHTML = cfg.navItems
         .map((item) => {
@@ -853,13 +868,13 @@
     renderHeaderIdentity(account);
 
     if (account.role === "admin") {
-      renderAdminDashboard();
+      if (!IS_SECURITY_PAGE) renderAdminDashboard();
       renderSecurityConsole();
     } else if (account.role === "security") {
       renderSecurityConsole();
     }
 
-    const cfg = ROLE_CONFIG[account.role] || ROLE_CONFIG.user;
+    const cfg = getActiveRoleConfig(account.role);
     window.dispatchEvent(new CustomEvent("aerolink-auth-login", { detail: { account } }));
     switchView(cfg.defaultView, true);
   }
@@ -906,7 +921,7 @@
       if (!account) {
         appendAudit(identifier.toUpperCase(), "guest", "LOGIN_FAILED", `Unknown account: ${identifier}`);
         showLoginError(
-          IS_ADMIN_PAGE
+          IS_ADMIN_PAGE || IS_SECURITY_PAGE
             ? "Invalid operator credentials. Check your Operator ID and Password."
             : "No account found. Try sophia.w@mail.com or create an account."
         );
@@ -914,11 +929,12 @@
       }
 
       if (!isRoleAllowedOnPage(account.role)) {
-        appendAudit(account.id, account.role, "PORTAL_BOUNDARY", `Attempted ${account.role} login on ${IS_ADMIN_PAGE ? "/admin" : "/"}`);
+        const routeLabel = IS_ADMIN_PAGE ? "/admin" : IS_SECURITY_PAGE ? "/security" : "/";
+        appendAudit(account.id, account.role, "PORTAL_BOUNDARY", `Attempted ${account.role} login on ${routeLabel}`);
         showLoginError(
-          IS_ADMIN_PAGE
+          IS_ADMIN_PAGE || IS_SECURITY_PAGE
             ? "Restricted to Admin & Security operators. Use / for passenger access."
-            : "Admin & Security consoles are separated from the public portal. Open /admin to sign in."
+            : "Admin & Security consoles are separated from the public portal. Open /admin or /security to sign in."
         );
         return;
       }

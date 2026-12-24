@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <meta content="AEROLINK Security Operations Center — Aviation Screening, Baggage Control &amp; Gate Security." name="description" />
+  <link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23246bfd'/%3E%3Cpath d='M16 22h32l-4 7H22l-6-7zm6 11h24l-5 7H25l-3-7zm12 11l-8 8v-8h8z' fill='%23ffffff'/%3E%3C/svg%3E" rel="icon" type="image/svg+xml" />
+  <title>AEROLINK Security · Aviation Screening &amp; Gate Control</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Space+Mono:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-dim": "var(--bg-dim, #eef1f7)",
+            "on-secondary-container": "#5b3800",
+            "on-tertiary-container": "#fdfeff",
+            "inverse-on-surface": "#2d303b",
+            "on-secondary": "#472a00",
+            "secondary-container": "#ee9800",
+            "tertiary-fixed": "#acedff",
+            "inverse-primary": "#0054d8",
+            "surface-container-high": "var(--card-high, #eef2f7)",
+            "secondary-fixed": "#ffddb8",
+            "on-surface": "var(--text-main, #111827)",
+            "text-tertiary": "var(--text-muted, #94a3b8)",
+            "outline": "var(--border-subtle, #cbd5e1)",
+            "surface": "var(--card-bg, #ffffff)",
+            "primary-fixed": "#dbe1ff",
+            "on-secondary-fixed-variant": "#653e00",
+            "secondary-fixed-dim": "#ffb95f",
+            "on-tertiary": "#003640",
+            "surface-variant": "var(--card-variant, #e2e8f0)",
+            "on-error-container": "#ffdad6",
+            "turbine-glow": "#FBBF24",
+            "error": "#ffb4ab",
+            "surface-container": "var(--card-container, #ffffff)",
+            "error-container": "#93000a",
+            "on-primary-container": "#fffeff",
+            "outline-variant": "var(--border-variant, #e2e8f0)",
+            "tertiary": "#4cd7f6",
+            "surface-bright": "var(--card-highest, #e2e8f0)",
+            "avionics-cyan": "#06B6D4",
+            "on-error": "#690005",
+            "border-focus": "rgba(36, 107, 253, 0.5)",
+            "radar-blue": "#246bfd",
+            "on-surface-variant": "var(--text-subtle, #475569)",
+            "on-primary": "#002a76",
+            "surface-glass": "var(--glass-bg, rgba(255, 255, 255, 0.86))",
+            "tertiary-fixed-dim": "#4cd7f6",
+            "on-background": "var(--text-main, #111827)",
+            "surface-cockpit": "var(--cockpit-bg, rgba(255, 255, 255, 0.92))",
+            "surface-tint": "#b3c5ff",
+            "on-tertiary-fixed": "#001f26",
+            "border-hairline": "var(--border-hairline, rgba(15, 23, 42, 0.08))",
+            "text-secondary": "var(--text-secondary, #64748b)",
+            "surface-elevated": "var(--elevated-bg, #ffffff)",
+            "turbine-amber": "#F59E0B",
+            "surface-space": "var(--body-bg, #f3f5f9)",
+            "on-primary-fixed": "#00174a",
+            "inverse-surface": "#dfe2f0",
+            "text-primary": "var(--text-primary, #0d1321)",
+            "primary": "#246bfd",
+            "surface-container-low": "var(--card-low, #f8fafc)",
+            "on-secondary-fixed": "#2a1700",
+            "primary-container": "#246bfd",
+            "primary-fixed-dim": "#b3c5ff",
+            "on-primary-fixed-variant": "#003ea6",
+            "on-tertiary-fixed-variant": "#004e5c",
+            "surface-container-lowest": "var(--card-lowest, #f1f4f9)",
+            "telemetry-muted": "var(--telemetry-muted, #246bfd)",
+            "background": "var(--body-bg, #f3f5f9)",
+            "tertiary-container": "#008197",
+            "surface-container-highest": "var(--card-highest, #e2e8f0)",
+            "secondary": "#ffb95f"
+          },
+          fontFamily: {
+            "display": ["Inter", "Inter Fallback", "sans-serif"],
+            "headline-xl": ["Inter", "Inter Fallback", "sans-serif"],
+            "headline-lg": ["Inter", "Inter Fallback", "sans-serif"],
+            "headline-md": ["Inter", "Inter Fallback", "sans-serif"],
+            "headline-sm": ["Inter", "Inter Fallback", "sans-serif"],
+            "body-lg": ["Inter", "Inter Fallback", "sans-serif"],
+            "body-md": ["Inter", "Inter Fallback", "sans-serif"],
+            "body-sm": ["Inter", "Inter Fallback", "sans-serif"],
+            "label-caps": ["Inter", "Inter Fallback", "sans-serif"],
+            "label-sm": ["Inter", "Inter Fallback", "sans-serif"],
+            "telemetry-mono": ["Space Mono", "monospace"],
+            "telemetry-mono-bold": ["Space Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <link href="styles.css" rel="stylesheet" />
+</head>
+<body data-portal-mode="security" class="bg-surface-space text-on-surface font-body-md antialiased min-h-screen selection:bg-primary-container selection:text-white transition-colors duration-300 tabular-nums">
+
+  <!-- ================= SLEEK JET POINTER & CONTRAIL AURA CURSOR ================= -->
+  <div aria-hidden="true" class="aero-cursor-layer" id="aero-cursor-layer">
+    <div class="aero-cursor-aura" id="aero-cursor-aura"></div>
+    <div class="aero-cursor-ibeam" id="aero-cursor-ibeam"></div>
+    <div class="aero-cursor-plane" id="aero-cursor-plane">
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24">
+        <path d="M2.5 3.5L21 11.2l-7.2 2.4L11.4 21 2.5 3.5z" fill="currentColor" stroke="#ffffff" stroke-linejoin="round" stroke-width="1.35" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- ================= FIXED TOP COMMAND NAVIGATION CHROME ================= -->
+  <header class="fixed top-0 w-full z-50 bg-surface-cockpit backdrop-blur-2xl border-b border-border-hairline shadow-sm transition-colors duration-300">
+    <!-- Top Telemetry & Multi-Country Clocks Strip -->
+    <div class="w-full border-b border-border-hairline bg-surface-container-lowest/85">
+      <div class="max-w-7xl mx-auto px-4 md:px-8 py-1.5 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-telemetry-mono">
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-telemetry-mono-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="sm:hidden">LIVE</span>
+            <span class="hidden sm:inline">SECURITY OPERATIONS · RESTRICTED</span>
+          </span>
+          <span class="text-text-tertiary hidden xl:inline">|</span>
+          <span class="text-text-secondary hidden xl:inline">AMS HUB · SCHIPHOL / DXB</span>
+          <span class="text-text-tertiary hidden 2xl:inline">|</span>
+          <span class="text-primary font-telemetry-mono-bold hidden 2xl:inline">AX 412 · LIVE TELEMETRY</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 font-telemetry-mono" id="aviation-clocks-strip">
+          <div class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-elevated border border-border-hairline">
+            <span class="w-1.5 h-1.5 rounded-full bg-avionics-cyan animate-pulse"></span>
+            <span class="text-text-secondary font-bold text-[10px]">NYC</span>
+            <span class="text-text-primary font-bold" id="clock-us">--:--:--</span>
+          </div>
+          <div class="hidden md:flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-elevated border border-border-hairline">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            <span class="text-text-secondary font-bold text-[10px]">YYZ</span>
+            <span class="text-text-primary font-bold" id="clock-ca">--:--:--</span>
+          </div>
+          <div class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-turbine-glow">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+            <span class="font-bold text-[10px]">DXB</span>
+            <span class="font-bold" id="clock-ae">--:--:--</span>
+          </div>
+          <div class="hidden lg:flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-elevated border border-border-hairline">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span class="text-text-secondary font-bold text-[10px]">RUH</span>
+            <span class="text-text-primary font-bold" id="clock-sa">--:--:--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Navigation Bar -->
+    <div class="h-14 sm:h-16 max-w-7xl mx-auto px-4 md:px-8 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 shrink-0">
+        <button class="flex items-center gap-2.5 group text-left" data-cursor-label="HOME" id="brand-home-btn" type="button">
+          <div class="w-9 h-9 rounded-xl bg-[#246bfd] flex items-center justify-center shadow-[0_6px_18px_rgba(36,107,253,0.35)] transition-transform group-hover:scale-105">
+            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 64 64">
+              <path d="M13 20h38l-5 8H20l-7-8zm7 12h29l-6 8H24l-4-8zm14 12l-9 9v-9h9z" />
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-base sm:text-lg font-extrabold tracking-tight text-text-primary uppercase leading-none">AEROLINK</span>
+            <span class="hidden xl:block text-[9px] font-telemetry-mono tracking-widest text-text-secondary uppercase mt-0.5">EVERY FLIGHT, ONE PLACE</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Desktop Segmented Nav (Populated per role on login) -->
+      <nav aria-label="Primary Navigation" class="hidden items-center gap-0.5 xl:gap-1 p-1 rounded-full bg-surface-container-lowest border border-border-hairline" id="main-nav"></nav>
+
+      <!-- Right Command Actions -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <a class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-border-hairline hover:border-primary/40 text-xs font-semibold text-text-secondary hover:text-text-primary transition-colors" data-cursor-label="PORTAL" href="/"><span class="material-symbols-outlined text-sm">flight_takeoff</span><span>Passenger Site</span></a>
+
+        <button aria-label="Toggle Light/Dark Theme" class="flex items-center justify-between p-1 w-14 h-7 rounded-full bg-surface-container-lowest border border-border-hairline hover:border-primary/50 transition-all relative" data-cursor-label="THEME" id="theme-toggle-btn" title="Toggle Light / Dark Theme" type="button">
+          <div class="w-5 h-5 rounded-full bg-[#246bfd] flex items-center justify-center text-white shadow-sm transform transition-transform duration-300 translate-x-7" id="theme-thumb">
+            <span class="material-symbols-outlined text-[13px]" id="theme-icon">light_mode</span>
+          </div>
+        </button>
+
+        <!-- Guest pill -->
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-border-hairline font-telemetry-mono text-[11px] text-primary" id="guest-auth-pill">
+          <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          <span>SECURITY LOGIN</span>
+        </div>
+
+        <!-- Authenticated cluster -->
+        <div class="hidden items-center gap-2 sm:gap-2.5 pl-2 border-l border-border-hairline" id="auth-user-cluster">
+          <button aria-label="Notifications" class="relative w-9 h-9 rounded-full bg-surface-container-lowest border border-border-hairline hover:border-primary/40 flex items-center justify-center text-text-primary transition-colors" data-cursor-label="ALERTS" id="header-notif-btn" type="button">
+            <span class="material-symbols-outlined text-[19px]">notifications</span>
+            <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center" id="header-notif-count">3</span>
+          </button>
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-telemetry-mono-bold text-[10px]" id="nav-role-badge">PASSENGER</span>
+          <button class="flex items-center gap-2 hover:opacity-85 transition-opacity" data-cursor-label="PROFILE" id="header-profile-btn" type="button">
+            <div class="w-8 h-8 rounded-full bg-primary/15 ring-2 ring-primary/30 flex items-center justify-center font-telemetry-mono-bold text-xs text-primary shrink-0" id="nav-user-initials">SW</div>
+            <div class="hidden xl:flex flex-col text-left leading-tight">
+              <span class="text-xs font-semibold text-text-primary" id="nav-user-name">Sophia Williams</span>
+              <span class="text-[10px] font-telemetry-mono text-text-secondary" id="nav-user-id">AX 4471 8820</span>
+            </div>
+          </button>
+          <button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-surface-container-lowest border border-border-hairline hover:border-red-500/50 hover:text-red-500 text-xs font-medium text-text-secondary transition-colors" data-cursor-label="EXIT" id="logout-btn" title="Sign Out" type="button">
+            <span class="material-symbols-outlined text-sm">logout</span>
+            <span class="hidden sm:inline">Sign out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= SCREENS 2 & 3: AUTHENTICATION GATE (WELCOME BACK + CREATE ACCOUNT) ================= -->
+  <section class="min-h-screen w-full pt-28 pb-16 px-4 md:px-8 flex items-center justify-center relative login-grid-bg" id="auth-gate">
+    <div class="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center portal-fade-in">
+
+      <!-- Left/Main Auth Card (Matches Screen 2 & Screen 3 Faithfully) -->
+      <div class="lg:col-span-6">
+        <div class="app-card rounded-[28px] p-6 sm:p-8 md:p-9 relative overflow-hidden">
+
+          <!-- SCREEN 2: WELCOME BACK (LOGIN) -->
+          <div id="auth-login-panel">
+            <div class="flex items-center justify-between mb-6">
+              <div class="w-11 h-11 rounded-2xl bg-amber-500 flex items-center justify-center shadow-[0_8px_22px_rgba(245,158,11,0.35)]">
+                <span class="material-symbols-outlined text-white text-2xl">shield</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/25 font-telemetry-mono-bold text-[10px]">GATE OPS · /security</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">Security Operations</h1>
+            <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+              Sign in with your Security Officer ID to manage baggage screening, passenger clearances, and checkpoint alerts.
+            </p>
+
+            <form class="mt-6 flex flex-col gap-4" id="aerolink-login-form" novalidate>
+              <div>
+                <label class="block text-xs font-semibold text-text-primary mb-1.5" for="login-identifier">Operator ID or Email</label>
+                <div class="relative">
+                  <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">badge</span>
+                  <input autocomplete="username" class="aero-input w-full rounded-xl pl-10 pr-4 py-3 text-sm" id="login-identifier" placeholder="SEC-104 or Security Email" required type="text" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-text-primary mb-1.5" for="login-password">Security Password</label>
+                <div class="relative">
+                  <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">lock</span>
+                  <input autocomplete="current-password" class="aero-input w-full rounded-xl pl-10 pr-10 py-3 text-sm" id="login-password" placeholder="Enter security password" required type="password" />
+                  <button aria-label="Toggle password visibility" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary p-1" id="toggle-password-visibility" type="button">
+                    <span class="material-symbols-outlined text-[18px]" id="toggle-password-icon">visibility</span>
+                  </button>
+                </div>
+              </div>
+
+              <label class="inline-flex items-center gap-2.5 select-none">
+                <input checked class="w-4 h-4 rounded border-border-subtle text-[#246bfd] focus:ring-[#246bfd]" id="login-remember" type="checkbox" />
+                <span class="text-xs font-medium text-text-secondary">Keep operator session active</span>
+              </label>
+
+              <div class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 items-center gap-2 text-xs text-red-500" id="login-error-box" role="alert">
+                <span class="material-symbols-outlined text-base shrink-0">error</span>
+                <span id="login-error-text">Invalid credentials.</span>
+              </div>
+
+              <button class="w-full py-3.5 rounded-xl bg-[#246bfd] hover:bg-[#1d5be0] text-white font-semibold text-sm shadow-[0_10px_25px_rgba(36,107,253,0.35)] transition-all" data-cursor-label="ACCESS" id="login-submit-btn" type="submit">
+                Sign in to Security Center
+              </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-border-hairline flex items-center justify-between text-xs text-text-secondary">
+              <span>Public passenger site</span>
+              <a class="font-semibold text-primary hover:underline inline-flex items-center gap-1" href="/">
+                <span>Open Portal</span>
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Live Flight Preview & Operator Clearances -->
+      <div class="lg:col-span-6 flex flex-col gap-5">
+        <div class="obsidian-card rounded-[28px] p-6 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-4">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              In the air · Live Demo
+            </span>
+            <span class="font-telemetry-mono text-xs text-slate-400">AX 412 · A320neo</span>
+          </div>
+
+          <div class="grid grid-cols-12 items-center my-4">
+            <div class="col-span-3">
+              <div class="text-3xl font-extrabold text-white">AMS</div>
+              <div class="font-telemetry-mono text-[11px] text-slate-400 mt-0.5">14:05 · dep</div>
+            </div>
+            <div class="col-span-6 px-2">
+              <svg class="w-full h-12 overflow-visible" viewBox="0 0 220 50">
+                <path d="M 10 38 Q 110 -5 210 38" fill="none" stroke="rgba(148,163,184,0.28)" stroke-dasharray="4 4" stroke-width="1.8" />
+                <path d="M 10 38 Q 70 8 118 16" fill="none" stroke="#38bdf8" stroke-width="2.4" />
+                <circle cx="10" cy="38" r="3.5" fill="#246bfd" />
+                <circle cx="210" cy="38" r="3.5" fill="rgba(148,163,184,0.5)" />
+                <circle cx="118" cy="16" r="10" fill="rgba(56,189,248,0.22)" class="radar-beacon-ring" />
+                <circle cx="118" cy="16" r="4.5" fill="#38bdf8" />
+              </svg>
+            </div>
+            <div class="col-span-3 text-right">
+              <div class="text-3xl font-extrabold text-white">LIS</div>
+              <div class="font-telemetry-mono text-[11px] text-slate-400 mt-0.5">16:40 · arr</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 pt-4 border-t border-white/10">
+            <div>
+              <div class="text-[10px] font-telemetry-mono text-slate-400">LANDS IN</div>
+              <div class="text-lg font-bold text-white mt-0.5">84m</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-telemetry-mono text-slate-400">ALTITUDE</div>
+              <div class="text-lg font-bold text-white mt-0.5">11,278 m</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-telemetry-mono text-slate-400">BELT</div>
+              <div class="text-lg font-bold text-emerald-400 mt-0.5">4</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Airline Fleet Strip -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="app-card rounded-2xl overflow-hidden group">
+            <div class="aspect-[16/10] overflow-hidden"><img alt="Emirates Airbus A380" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/emirates-a380.jpg" /></div>
+            <div class="px-2.5 py-2 text-[11px] font-bold text-text-primary truncate">Emirates · A380</div>
+          </div>
+          <div class="app-card rounded-2xl overflow-hidden group">
+            <div class="aspect-[16/10] overflow-hidden"><img alt="Qatar Airways Airbus A350" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/qatar-a350.jpg" /></div>
+            <div class="px-2.5 py-2 text-[11px] font-bold text-text-primary truncate">Qatar · A350</div>
+          </div>
+          <div class="app-card rounded-2xl overflow-hidden group">
+            <div class="aspect-[16/10] overflow-hidden"><img alt="PIA Pakistan International Airlines Boeing 777" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/pia-777.jpg" /></div>
+            <div class="px-2.5 py-2 text-[11px] font-bold text-text-primary truncate">PIA · Boeing 777</div>
+          </div>
+        </div>
+
+        <!-- Operator Access Scope -->
+        <div class="app-card rounded-[24px] p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-telemetry-mono-bold text-[11px] uppercase tracking-wider text-text-secondary">SECURITY GATEWAY CLEARANCES</span>
+            <span class="font-telemetry-mono text-[10px] text-primary">SCREENING · GATE OPS</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-2xl bg-surface-container-low border border-border-hairline">
+              <span class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 dark:text-avionics-cyan font-telemetry-mono-bold text-[10px]">GATE CLEARANCE</span>
+              <div class="text-sm font-bold text-text-primary mt-1.5">Checkpoint Control</div>
+              <div class="font-telemetry-mono text-[11px] text-text-secondary">Gate D14 Checkpoint &amp; RFID Control</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-surface-container-low border border-border-hairline">
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-telemetry-mono-bold text-[10px]">SECURITY OPS</span>
+              <div class="text-sm font-bold text-text-primary mt-1.5">Screening &amp; Gates</div>
+              <div class="font-telemetry-mono text-[11px] text-text-secondary">Baggage Queue, Alerts &amp; Track</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAIN AUTHENTICATED APP SHELL (HIDDEN UNTIL SIGNED IN) ================= -->
+  <div class="hidden pb-28 md:pb-12" id="app-shell">
+    <main class="w-full pt-24 sm:pt-28 relative overflow-x-clip">
+
+      <!-- ================= VIEW 1 (SCREEN 4): TRIPS HOME DASHBOARD ================= -->
+      <section class="app-view hidden max-w-5xl mx-auto px-4 md:px-8 py-6 view-enter" id="view-trips">
+        <!-- Greeting Row -->
+        <div class="flex items-start justify-between gap-4 mb-6">
+          <div>
+            <div class="text-[11px] font-telemetry-mono uppercase tracking-widest text-text-secondary" id="trips-date-label">SATURDAY, 29 AUG</div>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-text-primary mt-1" id="trips-greeting">Evening, Sophia</h2>
+          </div>
+          <button aria-label="View Alerts" class="relative w-11 h-11 rounded-2xl app-card flex items-center justify-center text-text-primary hover:border-primary/40" data-cursor-label="ALERTS" id="trips-notif-btn" type="button">
+            <span class="material-symbols-outlined text-xl">mark_unread_chat_alt</span>
+            <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center shadow" id="trips-notif-badge">3</span>
+          </button>
+        </div>
+
+        <!-- Hero Dark Live Flight Card + Quick Actions Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 flex flex-col gap-5">
+            <!-- Live Flight Card (Matches Screen 4 exactly) -->
+            <button class="obsidian-card rounded-[28px] p-6 sm:p-7 text-left w-full group transition-transform hover:-translate-y-0.5" data-cursor-label="TRACK" id="trips-live-flight-card" type="button">
+              <div class="flex items-center justify-between gap-3">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-semibold">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  In the air
+                </span>
+                <span class="font-telemetry-mono text-xs text-slate-400" id="trips-live-flight-num">AX 412 · A320neo</span>
+              </div>
+
+              <div class="grid grid-cols-12 items-center my-6">
+                <div class="col-span-3">
+                  <div class="text-4xl font-extrabold tracking-tight text-white" id="trips-live-from">AMS</div>
+                  <div class="text-xs font-telemetry-mono text-slate-400 mt-1" id="trips-live-dep">14:05 · dep</div>
+                </div>
+                <div class="col-span-6 px-2">
+                  <svg class="w-full h-14 overflow-visible" viewBox="0 0 220 54">
+                    <path d="M 8 42 Q 110 -4 212 42" fill="none" stroke="rgba(148,163,184,0.28)" stroke-dasharray="4 4" stroke-width="1.8" />
+                    <path d="M 8 42 Q 70 8 118 17" fill="none" stroke="#38bdf8" stroke-width="2.6" />
+                    <circle cx="8" cy="42" r="4" fill="#246bfd" />
+                    <circle cx="212" cy="42" r="4" fill="rgba(148,163,184,0.5)" />
+                    <circle cx="118" cy="17" r="11" fill="rgba(56,189,248,0.22)" class="radar-beacon-ring" />
+                    <circle cx="118" cy="17" r="5" fill="#38bdf8" />
+                  </svg>
+                </div>
+                <div class="col-span-3 text-right">
+                  <div class="text-4xl font-extrabold tracking-tight text-white" id="trips-live-to">LIS</div>
+                  <div class="text-xs font-telemetry-mono text-slate-400 mt-1" id="trips-live-arr">16:40 · arr</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-4 pt-5 border-t border-white/10">
+                <div>
+                  <div class="text-[10px] font-telemetry-mono uppercase text-slate-400">LANDS IN</div>
+                  <div class="text-xl font-bold text-white mt-0.5" id="trips-live-eta">84m</div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-telemetry-mono uppercase text-slate-400">ALTITUDE</div>
+                  <div class="text-xl font-bold text-white mt-0.5" id="trips-live-alt">11,278 m</div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-telemetry-mono uppercase text-slate-400">BELT</div>
+                  <div class="text-xl font-bold text-emerald-400 mt-0.5" id="trips-live-belt">4</div>
+                </div>
+              </div>
+            </button>
+
+            <!-- 4 Quick Action Buttons (Pass, Bags, Airport, Book) -->
+            <div class="grid grid-cols-4 gap-3">
+              <button class="app-card app-card-interactive rounded-2xl p-3.5 sm:p-4 flex flex-col items-center gap-2 group" data-cursor-label="PASS" data-nav-view="pass" type="button">
+                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <span class="material-symbols-outlined">airplane_ticket</span>
+                </div>
+                <span class="text-xs font-semibold text-text-primary">Pass</span>
+              </button>
+              <button class="app-card app-card-interactive rounded-2xl p-3.5 sm:p-4 flex flex-col items-center gap-2 group" data-cursor-label="BAGS" data-nav-view="bags" type="button">
+                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <span class="material-symbols-outlined">luggage</span>
+                </div>
+                <span class="text-xs font-semibold text-text-primary">Bags</span>
+              </button>
+              <button class="app-card app-card-interactive rounded-2xl p-3.5 sm:p-4 flex flex-col items-center gap-2 group" data-cursor-label="AIRPORT" data-nav-view="airport" type="button">
+                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <span class="material-symbols-outlined">location_on</span>
+                </div>
+                <span class="text-xs font-semibold text-text-primary">Airport</span>
+              </button>
+              <button class="app-card app-card-interactive rounded-2xl p-3.5 sm:p-4 flex flex-col items-center gap-2 group" data-cursor-label="BOOK" data-nav-view="book" type="button">
+                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <span class="material-symbols-outlined">search</span>
+                </div>
+                <span class="text-xs font-semibold text-text-primary">Book</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column: Upcoming Trips & Loyalty Card -->
+          <div class="lg:col-span-5 flex flex-col gap-5">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-text-primary">Upcoming</h3>
+                <span class="text-xs font-semibold text-primary" id="trips-upcoming-count">2 trips</span>
+              </div>
+              <div class="flex flex-col gap-3" id="trips-upcoming-list"></div>
+            </div>
+
+            <!-- Gold Loyalty Card -->
+            <button class="app-card app-card-interactive rounded-2xl p-4 sm:p-5 text-left w-full" data-cursor-label="LOYALTY" data-nav-view="me" type="button">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-full bg-[#0d1322] border-2 border-amber-400 flex items-center justify-center text-[10px] font-extrabold text-amber-400 shrink-0" id="trips-tier-badge">GOLD</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-text-primary" id="trips-points-text">42,180 points</span>
+                    <span class="text-[11px] font-medium text-text-secondary" id="trips-points-next">8,200 to Platinum</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden mt-2">
+                    <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-700" id="trips-points-bar" style="width: 84%;"></div>
+                  </div>
+                </div>
+              </div>
+            </button>
+
+            <!-- 118-Frame 3D Aircraft Showcase Shortcut -->
+            <button class="app-card app-card-interactive rounded-2xl p-4 flex items-center justify-between gap-4 text-left group overflow-hidden relative" data-nav-view="experience" type="button">
+              <div class="flex items-center gap-3.5">
+                <img alt="Emirates Airbus A380 Fleet" class="w-16 h-12 rounded-xl object-cover border border-border-hairline" src="images/airlines/emirates-a380.jpg" />
+                <div>
+                  <div class="font-telemetry-mono-bold text-[10px] text-primary uppercase">GLOBAL FLEET &amp; 3D DECK</div>
+                  <div class="text-sm font-bold text-text-primary">Explore Partner Jets &amp; 3D Flight</div>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-text-secondary group-hover:translate-x-1 group-hover:text-primary transition-all">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Partner Airlines & Real Aircraft Fleet Gallery -->
+        <div class="mt-8">
+          <div class="flex items-center justify-between mb-3.5">
+            <div>
+              <span class="text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary">OPERATED PARTNER NETWORK</span>
+              <h3 class="text-lg font-bold text-text-primary">Partner Airlines &amp; Active Fleet</h3>
+            </div>
+            <button class="text-xs font-semibold text-primary hover:underline" data-nav-view="experience" type="button">View all fleet →</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="trips-partner-fleet">
+            <button class="app-card app-card-interactive rounded-2xl overflow-hidden text-left group" data-nav-view="book" type="button">
+              <div class="aspect-[16/10] overflow-hidden relative">
+                <img alt="PIA Pakistan International Airlines Boeing 777" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/pia-777.jpg" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-emerald-600/90 text-white text-[10px] font-bold">PIA · PK</span>
+              </div>
+              <div class="p-3.5">
+                <div class="text-sm font-bold text-text-primary">Pakistan International Airlines</div>
+                <div class="text-xs text-text-secondary mt-0.5">Boeing 777-200ER · AP-BMH · Long-Haul</div>
+              </div>
+            </button>
+            <button class="app-card app-card-interactive rounded-2xl overflow-hidden text-left group" data-nav-view="book" type="button">
+              <div class="aspect-[16/10] overflow-hidden relative">
+                <img alt="Qatar Airways Airbus A350" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/qatar-a350.jpg" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#6d1d3a]/90 text-white text-[10px] font-bold">QATAR · QR</span>
+              </div>
+              <div class="p-3.5">
+                <div class="text-sm font-bold text-text-primary">Qatar Airways</div>
+                <div class="text-xs text-text-secondary mt-0.5">Airbus A350-1000 · A7-ALU · Doha Hub</div>
+              </div>
+            </button>
+            <button class="app-card app-card-interactive rounded-2xl overflow-hidden text-left group" data-nav-view="book" type="button">
+              <div class="aspect-[16/10] overflow-hidden relative">
+                <img alt="Emirates Airbus A380" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/emirates-a380.jpg" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-red-600/90 text-white text-[10px] font-bold">EMIRATES · EK</span>
+              </div>
+              <div class="p-3.5">
+                <div class="text-sm font-bold text-text-primary">Emirates</div>
+                <div class="text-xs text-text-secondary mt-0.5">Airbus A380-800 · A6-EEX · DXB Terminal 3</div>
+              </div>
+            </button>
+            <button class="app-card app-card-interactive rounded-2xl overflow-hidden text-left group" data-nav-view="book" type="button">
+              <div class="aspect-[16/10] overflow-hidden relative">
+                <img alt="KLM Royal Dutch Airlines Boeing 737" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/klm-jet.jpg" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-sky-600/90 text-white text-[10px] font-bold">KLM · KL</span>
+              </div>
+              <div class="p-3.5">
+                <div class="text-sm font-bold text-text-primary">KLM Royal Dutch Airlines</div>
+                <div class="text-xs text-text-secondary mt-0.5">Boeing 737-800 · Schiphol AMS Hub</div>
+              </div>
+            </button>
+            <button class="app-card app-card-interactive rounded-2xl overflow-hidden text-left group" data-nav-view="book" type="button">
+              <div class="aspect-[16/10] overflow-hidden relative">
+                <img alt="British Airways Boeing 747" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/ba-747.jpg" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-blue-800/90 text-white text-[10px] font-bold">BRITISH · BA</span>
+              </div>
+              <div class="p-3.5">
+                <div class="text-sm font-bold text-text-primary">British Airways</div>
+                <div class="text-xs text-text-secondary mt-0.5">Boeing 747-400 · G-CIVU · LHR Hub</div>
+              </div>
+            </button>
+            <button class="app-card app-card-interactive rounded-2xl overflow-hidden text-left group" data-nav-view="book" type="button">
+              <div class="aspect-[16/10] overflow-hidden relative">
+                <img alt="Lufthansa Airbus A321" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="images/airlines/lufthansa-jet.jpg" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-800/90 text-white text-[10px] font-bold">LUFTHANSA · LH</span>
+              </div>
+              <div class="p-3.5">
+                <div class="text-sm font-bold text-text-primary">Lufthansa</div>
+                <div class="text-xs text-text-secondary mt-0.5">Airbus A321-200 · D-AISR · European Network</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 2 (SCREENS 5-12): INTERACTIVE BOOKING ENGINE ================= -->
+      <section class="app-view hidden max-w-4xl mx-auto px-4 md:px-8 py-6 view-enter" id="view-book">
+
+        <!-- BOOK STEP 1 (SCREEN 5): WHERE TO NEXT? -->
+        <div class="book-step" id="book-step-search">
+          <div class="mb-5">
+            <span class="font-telemetry-mono-bold text-[11px] uppercase tracking-widest text-text-secondary">BOOK A FLIGHT</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-text-primary mt-1">Where to next?</h2>
+          </div>
+
+          <div class="app-card rounded-[26px] p-5 sm:p-6 mb-5 relative">
+            <div class="flex flex-col divide-y divide-border-hairline relative">
+              <button class="py-3 text-left flex items-center justify-between group" data-cursor-label="ORIGIN" id="book-pick-from" type="button">
+                <div>
+                  <span class="block text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary">FROM</span>
+                  <div class="flex items-baseline gap-2.5 mt-1">
+                    <span class="text-2xl sm:text-3xl font-extrabold text-text-primary" id="book-from-code">AMS</span>
+                    <span class="text-sm font-medium text-text-secondary" id="book-from-city">Amsterdam</span>
+                  </div>
+                </div>
+                <span class="material-symbols-outlined text-text-secondary group-hover:text-primary">flight_takeoff</span>
+              </button>
+
+              <button class="py-3 pt-4 text-left flex items-center justify-between group" data-cursor-label="DEST" id="book-pick-to" type="button">
+                <div>
+                  <span class="block text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary">TO</span>
+                  <div class="flex items-baseline gap-2.5 mt-1">
+                    <span class="text-2xl sm:text-3xl font-extrabold text-text-primary" id="book-to-code">BCN</span>
+                    <span class="text-sm font-medium text-text-secondary" id="book-to-city">Barcelona</span>
+                  </div>
+                </div>
+                <span class="material-symbols-outlined text-text-secondary group-hover:text-primary">flight_land</span>
+              </button>
+
+              <!-- Circular Swap Button -->
+              <button aria-label="Swap origin and destination" class="absolute right-12 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface-elevated border border-border-hairline shadow-md flex items-center justify-center text-text-primary hover:border-primary hover:text-primary transition-all" data-cursor-label="SWAP" id="book-swap-btn" type="button">
+                <span class="material-symbols-outlined text-[19px] transition-transform duration-300" id="book-swap-icon">swap_vert</span>
+              </button>
+            </div>
+
+            <!-- Smooth Animated Plane Route Arc (Forward Heading Start -> End) -->
+            <div class="mt-4 pt-3 border-t border-border-hairline">
+              <div class="flex items-center justify-between text-[10px] font-telemetry-mono text-text-secondary mb-1">
+                <span class="font-bold text-primary" id="book-arc-from">AMS</span>
+                <span class="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-border-hairline text-[10px] font-semibold text-text-secondary" id="book-arc-dur">2h 15m · DIRECT</span>
+                <span class="font-bold text-avionics-cyan" id="book-arc-to">BCN</span>
+              </div>
+              <svg class="w-full h-[72px] overflow-visible" viewBox="0 0 460 72">
+                <defs>
+                  <linearGradient id="bookArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#246bfd" />
+                    <stop offset="55%" stop-color="#38bdf8" />
+                    <stop offset="100%" stop-color="#10b981" />
+                  </linearGradient>
+                  <radialGradient id="bookPlaneAura" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="#246bfd" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <!-- Subtle base guide curve -->
+                <path d="M 22 52 Q 230 -4 438 52" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="2" stroke-linecap="round" />
+                <!-- Soft glow under active route -->
+                <path d="M 22 52 Q 230 -4 438 52" fill="none" stroke="url(#bookArcGrad)" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round" />
+                <!-- Dynamic live progress trail synced with aircraft position -->
+                <path d="M 22 52 Q 22 52 22 52" fill="none" id="book-route-progress-arc" stroke="url(#bookArcGrad)" stroke-linecap="round" stroke-width="2.8" />
+                <!-- Origin & Destination Beacons -->
+                <circle cx="22" cy="52" r="8" fill="rgba(36,107,253,0.16)" />
+                <circle cx="22" cy="52" r="4" fill="#246bfd" />
+                <circle cx="438" cy="52" r="8" fill="rgba(16,185,129,0.18)" />
+                <circle cx="438" cy="52" r="4" fill="#10b981" />
+                <!-- Forward-Facing (+X Nose) Smooth 60fps Jet -->
+                <g id="book-route-plane" transform="translate(22, 52) rotate(-14)">
+                  <circle cx="0" cy="0" r="14" fill="url(#bookPlaneAura)" />
+                  <path d="M12.5 0 C10.4 -1.4 6.4 -2.0 2.8 -2.0 L-3.6 -9.8 L-5.7 -9.8 L-2.1 -2.0 L-7.6 -1.6 L-10.2 -4.7 L-11.9 -4.7 L-10.2 0 L-11.9 4.7 L-10.2 4.7 L-7.6 1.6 L-2.1 2.0 L-5.7 9.8 L-3.6 9.8 L2.8 2.0 C6.4 2.0 10.4 1.4 12.5 0 Z" fill="#246bfd" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" />
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Departure Date Card -->
+          <button class="app-card app-card-interactive rounded-2xl p-4 sm:p-5 w-full flex items-center justify-between gap-4 mb-4 text-left" data-cursor-label="DATES" id="book-open-dates-btn" type="button">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center text-text-secondary">
+                <span class="material-symbols-outlined">calendar_today</span>
+              </div>
+              <div>
+                <div class="text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary">DEPARTURE</div>
+                <div class="text-base font-bold text-text-primary mt-0.5" id="book-date-display">Fri 11 Sep 2026</div>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-xs font-bold" id="book-date-from-price">from €148</span>
+          </button>
+
+          <!-- Travellers & Cabin Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+            <div class="app-card rounded-2xl p-4 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary">TRAVELLERS</div>
+                <div class="text-base font-bold text-text-primary mt-0.5" id="book-travellers-label">1 adult</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button aria-label="Decrease travellers" class="w-8 h-8 rounded-full border border-border-hairline bg-surface-container-low hover:border-primary text-text-primary font-bold" id="book-pax-dec" type="button">-</button>
+                <button aria-label="Increase travellers" class="w-8 h-8 rounded-full border border-border-hairline bg-surface-container-low hover:border-primary text-text-primary font-bold" id="book-pax-inc" type="button">+</button>
+              </div>
+            </div>
+
+            <div class="app-card rounded-2xl p-4">
+              <div class="text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary mb-2">CABIN</div>
+              <div class="grid grid-cols-3 gap-1.5" id="book-cabin-pills">
+                <button class="py-1.5 rounded-lg text-xs font-bold bg-[#0d1322] text-white transition-all" data-cabin="Eco" type="button">Eco</button>
+                <button class="py-1.5 rounded-lg text-xs font-semibold bg-surface-container-lowest text-text-secondary hover:text-text-primary transition-all" data-cabin="Prem" type="button">Prem</button>
+                <button class="py-1.5 rounded-lg text-xs font-semibold bg-surface-container-lowest text-text-secondary hover:text-text-primary transition-all" data-cabin="Biz" type="button">Biz</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search Flights Primary CTA -->
+          <button class="w-full py-4 rounded-2xl bg-[#246bfd] hover:bg-[#1d5be0] text-white font-bold text-sm shadow-[0_12px_28px_rgba(36,107,253,0.35)] flex items-center justify-center gap-2 transition-all mb-7" data-cursor-label="SEARCH" id="book-search-flights-btn" type="button">
+            <span>Search flights</span>
+            <span class="material-symbols-outlined text-lg">arrow_forward</span>
+          </button>
+
+          <!-- Fare Alerts You Set -->
+          <div>
+            <div class="text-[11px] font-telemetry-mono uppercase tracking-wider text-text-secondary mb-3">FARE ALERTS YOU SET</div>
+            <div class="flex flex-col gap-2.5">
+              <button class="app-card app-card-interactive rounded-2xl p-4 flex items-center justify-between text-left" data-alert-route="AMS-LIS" data-cursor-label="ALERT" type="button">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-lg">bolt</span>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-text-primary">Amsterdam → Lisbon</div>
+                    <div class="text-xs text-text-secondary">Watching since 12 Aug</div>
+                  </div>
+                </div>
+                <span class="text-sm font-extrabold text-emerald-500">-€34</span>
+              </button>
+
+              <button class="app-card app-card-interactive rounded-2xl p-4 flex items-center justify-between text-left" data-alert-route="AMS-IST" data-cursor-label="ALERT" type="button">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-lg">bolt</span>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-text-primary">Amsterdam → Istanbul</div>
+                    <div class="text-xs text-text-secondary">Watching since 2 Aug</div>
+                  </div>
+                </div>
+                <span class="text-sm font-extrabold text-red-500">+€18</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOOK STEP 2 (SCREEN 6): FLYING TO / DESTINATIONS -->
+        <div class="book-step hidden" id="book-step-destinations">
+          <div class="flex items-center gap-3 mb-5">
+            <button aria-label="Back" class="w-10 h-10 rounded-full app-card flex items-center justify-center text-text-primary hover:border-primary/50" data-book-back="search" type="button">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <h2 class="text-2xl font-extrabold text-text-primary" id="dest-picker-title">Flying to</h2>
+          </div>
+
+          <div class="relative mb-5">
+            <span class="material-symbols-outlined text-lg text-text-secondary absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+            <input class="aero-input w-full rounded-2xl pl-11 pr-4 py-3.5 text-sm" id="dest-search-input" placeholder="City or airport code" type="text" />
+          </div>
+
+          <div class="text-[11px] font-telemetry-mono uppercase tracking-wider text-text-secondary mb-3">AEROLINK DESTINATIONS</div>
+          <div class="app-card rounded-3xl divide-y divide-border-hairline overflow-hidden" id="dest-list-container"></div>
+        </div>
+
+        <!-- BOOK STEP 3 (SCREEN 7): PICK A DATE + FARE BAR CHART -->
+        <div class="book-step hidden" id="book-step-dates">
+          <div class="flex items-center gap-3 mb-5">
+            <button aria-label="Back" class="w-10 h-10 rounded-full app-card flex items-center justify-center text-text-primary hover:border-primary/50" data-book-back="search" type="button">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-text-primary">Pick a date</h2>
+              <div class="text-xs text-text-secondary" id="dates-route-subtitle">AMS → BCN · September 2026</div>
+            </div>
+          </div>
+
+          <!-- September 2026 Calendar Card -->
+          <div class="app-card rounded-3xl p-4 sm:p-6 mb-4">
+            <div class="grid grid-cols-7 text-center text-[11px] font-telemetry-mono text-text-secondary mb-3">
+              <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 sm:gap-2" id="calendar-days-grid"></div>
+          </div>
+
+          <!-- DRAG TO COMPARE FARES Bar Chart -->
+          <div class="app-card rounded-3xl p-4 sm:p-6 mb-4 select-none">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-telemetry-mono uppercase tracking-wider text-text-secondary">DRAG TO COMPARE FARES</span>
+              <span class="px-2.5 py-1 rounded-full bg-surface-container-lowest text-[11px] font-medium text-text-secondary">Average fare</span>
+            </div>
+            <div class="flex items-baseline gap-2.5 mb-4">
+              <span class="text-3xl font-extrabold text-text-primary" id="fare-chart-price">€148</span>
+              <span class="text-sm text-text-secondary" id="fare-chart-date">Fri 11 Sep</span>
+            </div>
+            <div class="h-28 flex items-end gap-1 cursor-ew-resize" data-cursor-label="DRAG" id="fare-bars-container"></div>
+            <div class="flex items-center justify-between text-[10px] font-telemetry-mono text-text-secondary mt-2">
+              <span>1 Sep</span><span>15 Sep</span><span>30 Sep</span>
+            </div>
+          </div>
+
+          <!-- Green Savings Tip -->
+          <button class="w-full p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-left flex items-center gap-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 mb-4 hover:bg-emerald-500/15 transition-colors" id="cheapest-day-tip" type="button">
+            <span class="material-symbols-outlined text-base text-emerald-500 shrink-0">sell</span>
+            <span>Cheapest in September is <strong>Mon 7 Sep at €126</strong>. Flying a day later saves €22.</span>
+          </button>
+
+          <button class="w-full py-4 rounded-2xl bg-[#246bfd] hover:bg-[#1d5be0] text-white font-bold text-sm shadow-[0_12px_28px_rgba(36,107,253,0.35)] flex items-center justify-center gap-2 transition-all" data-cursor-label="SHOW" id="dates-confirm-btn" type="button">
+            <span id="dates-confirm-label">Show Fri 11 Sep flights</span>
+            <span class="material-symbols-outlined text-lg">arrow_forward</span>
+          </button>
+        </div>
+
+        <!-- BOOK STEP 4 (SCREEN 8): FLIGHT RESULTS -->
+        <div class="book-step hidden" id="book-step-results">
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-3">
+              <button aria-label="Back" class="w-10 h-10 rounded-full app-card flex items-center justify-center text-text-primary hover:border-primary/50" data-book-back="search" type="button">
+                <span class="material-symbols-outlined">arrow_back</span>
+              </button>
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-text-primary" id="results-route-title">AMS → BCN</h2>
+                <div class="text-xs text-text-secondary" id="results-route-subtitle">Fri 11 Sep · 1 traveller · Economy</div>
+              </div>
+            </div>
+            <button class="w-10 h-10 rounded-full app-card flex items-center justify-center text-text-primary hover:border-primary/50" id="results-filter-nonstop" title="Toggle Nonstop Only" type="button">
+              <span class="material-symbols-outlined text-[20px]">tune</span>
+            </button>
+          </div>
+
+          <!-- Sort Pills: Best | Cheapest | Fastest -->
+          <div class="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-surface-container-lowest border border-border-hairline mb-5" id="results-sort-tabs">
+            <button class="py-2 rounded-xl text-xs font-bold bg-surface-elevated shadow-sm text-text-primary transition-all" data-sort="best" type="button">Best</button>
+            <button class="py-2 rounded-xl text-xs font-semibold text-text-secondary hover:text-text-primary transition-all" data-sort="cheapest" type="button">Cheapest</button>
+            <button class="py-2 rounded-xl text-xs font-semibold text-text-secondary hover:text-text-primary transition-all" data-sort="fastest" type="button">Fastest</button>
+          </div>
+
+          <div class="flex flex-col gap-3.5" id="results-flights-list"></div>
+        </div>
+
+        <!-- BOOK STEP 5 (SCREEN 9): CHOOSE YOUR FARE -->
+        <div class="book-step hidden" id="book-step-fare">
+          <div class="flex items-center gap-3 mb-5">
+            <button aria-label="Back" class="w-10 h-10 rounded-full app-card flex items-center justify-center text-text-primary hover:border-primary/50" data-book-back="results" type="button">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-text-primary">Choose your fare</h2>
+              <div class="text-xs text-text-secondary" id="fare-flight-subtitle">AX 412 · 07:20 → 09:35 · 2h 15m</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3.5 mb-6" id="fare-options-list"></div>
+
+          <div class="rounded-2xl bg-[#246bfd] text-white p-4 sm:p-5 flex items-center justify-between gap-4 shadow-[0_14px_30px_rgba(36,107,253,0.38)]">
+            <div>
+              <div class="font-telemetry-mono text-[10px] uppercase tracking-wider text-blue-100" id="fare-summary-label">FLEX TOTAL</div>
+              <div class="text-2xl font-extrabold" id="fare-summary-price">€194</div>
+            </div>
+            <button class="px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm flex items-center gap-1.5 transition-colors" data-cursor-label="SEATS" id="fare-continue-seats" type="button">
+              <span>Pick seats</span>
+              <span class="material-symbols-outlined text-lg">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- BOOK STEP 6 (SCREEN 10): CHOOSE YOUR SEAT -->
+        <div class="book-step hidden" id="book-step-seat">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+              <button aria-label="Back" class="w-10 h-10 rounded-full app-card flex items-center justify-center text-text-primary hover:border-primary/50" data-book-back="fare" type="button">
+                <span class="material-symbols-outlined">arrow_back</span>
+              </button>
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-text-primary">Choose your seat</h2>
+                <div class="text-xs text-text-secondary" id="seat-aircraft-subtitle">A320neo · rows 6–20 · economy</div>
+              </div>
+            </div>
+            <button class="w-10 h-10 rounded-full app-card flex items-center justify-center text-primary" id="seat-auto-pick-btn" title="Auto-assign best window seat" type="button">
+              <span class="material-symbols-outlined text-[20px]">center_focus_strong</span>
+            </button>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-4 text-xs text-text-secondary mb-4 px-1">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-surface-container-highest border border-border-hairline"></span> Free</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-blue-100 dark:bg-blue-900/50 border border-blue-300 dark:border-blue-600"></span> Legroom</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-300 dark:bg-slate-700"></span> Taken</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-[#246bfd]"></span> Yours</span>
+          </div>
+
+          <!-- Cabin Seat Map -->
+          <div class="app-card rounded-[28px] p-4 sm:p-6 mb-5 max-h-[520px] overflow-y-auto" id="seat-map-scroll">
+            <div class="max-w-sm mx-auto" id="seat-map-grid"></div>
+          </div>
+
+          <!-- Sticky Seat Footer -->
+          <div class="app-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center justify-between sm:justify-start gap-6">
+              <div>
+                <div class="text-xs text-text-secondary">Seat</div>
+                <div class="text-base font-extrabold text-text-primary" id="seat-selected-label">None yet</div>
+              </div>
+              <div>
+                <div class="text-xs text-text-secondary">Seat fee</div>
+                <div class="text-base font-bold text-primary" id="seat-fee-label">Included</div>
+              </div>
+            </div>
+            <button class="px-6 py-3.5 rounded-xl bg-surface-container-highest text-text-secondary font-bold text-sm transition-all" data-cursor-label="PAY" id="seat-continue-pay" type="button">
+              Choose 1 more seat
+            </button>
+          </div>
+        </div>
+
+        <!-- BOOK STEP 7 (SCREEN 11): REVIEW AND PAY -->
+        <div class="book-step hidden" id="book-step-pay">
+          <div class="flex items-center gap-3 mb-5">
+            <button aria-label="Back" class="w-10 h-10 rounded-full app-card flex items-center justify-center text-text-primary hover:border-primary/50" data-book-back="seat" type="button">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-text-primary">Review and pay</h2>
+          </div>
+
+          <!-- 3-Step Progress Stepper -->
+          <div class="flex items-center justify-between max-w-md mx-auto mb-6 text-xs font-semibold">
+            <div class="flex items-center gap-2 text-primary">
+              <span class="w-6 h-6 rounded-full bg-[#246bfd] text-white flex items-center justify-center text-[11px] font-bold">1</span>
+              <span>Passengers</span>
+            </div>
+            <div class="flex-1 h-0.5 bg-[#246bfd] mx-3"></div>
+            <div class="flex items-center gap-2 text-primary">
+              <span class="w-6 h-6 rounded-full bg-[#246bfd] text-white flex items-center justify-center text-[11px] font-bold">2</span>
+              <span>Payment</span>
+            </div>
+            <div class="flex-1 h-0.5 bg-border-variant mx-3"></div>
+            <div class="flex items-center gap-2 text-text-secondary">
+              <span class="w-6 h-6 rounded-full bg-surface-container-highest text-text-secondary flex items-center justify-center text-[11px] font-bold">3</span>
+              <span>Confirm</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 flex flex-col gap-5">
+              <!-- Passenger Card -->
+              <div class="app-card rounded-3xl p-5">
+                <div class="text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary mb-3" id="pay-pax-header">PASSENGER 1 OF 1 ADULT</div>
+                <div class="flex items-center justify-between gap-3 pb-4 border-b border-border-hairline">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-primary/15 text-primary font-bold text-xs flex items-center justify-center" id="pay-pax-initials">SW</div>
+                    <div>
+                      <div class="text-sm font-bold text-text-primary" id="pay-pax-name">Sophia Williams</div>
+                      <div class="text-xs text-text-secondary">14 Mar 1991 · NL passport NX4•••21</div>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-emerald-500">verified_user</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3 pt-4 text-xs">
+                  <div>
+                    <div class="text-text-secondary">Seat</div>
+                    <div class="font-bold text-text-primary mt-0.5" id="pay-summary-seat">12A</div>
+                  </div>
+                  <div>
+                    <div class="text-text-secondary">Baggage</div>
+                    <div class="font-bold text-text-primary mt-0.5" id="pay-summary-bag">1 × 23kg</div>
+                  </div>
+                  <div>
+                    <div class="text-text-secondary">Meal</div>
+                    <select class="mt-0.5 bg-transparent font-bold text-text-primary text-xs border-none p-0 focus:ring-0" id="pay-meal-select">
+                      <option value="Vegetarian">Vegetarian</option>
+                      <option value="Standard">Standard</option>
+                      <option value="Halal">Halal</option>
+                      <option value="Gluten-free">Gluten-free</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pay With -->
+              <div>
+                <div class="text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary mb-2.5">PAY WITH</div>
+                <div class="flex flex-col gap-3" id="pay-method-list">
+                  <label class="app-card rounded-2xl p-4 flex items-center justify-between gap-3 border-2 border-[#246bfd]">
+                    <div class="flex items-center gap-3">
+                      <input checked class="text-[#246bfd] focus:ring-[#246bfd]" name="pay-method" type="radio" value="card" />
+                      <span class="material-symbols-outlined text-text-secondary">credit_card</span>
+                      <div>
+                        <div class="text-sm font-bold text-text-primary">Mastercard •••• 4291</div>
+                        <div class="text-xs text-text-secondary">Expires 04/29</div>
+                      </div>
+                    </div>
+                  </label>
+                  <label class="app-card rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      <input class="text-[#246bfd] focus:ring-[#246bfd]" name="pay-method" type="radio" value="wallet" />
+                      <span class="material-symbols-outlined text-text-secondary">account_balance_wallet</span>
+                      <div>
+                        <div class="text-sm font-bold text-text-primary">AEROLINK Wallet</div>
+                        <div class="text-xs text-text-secondary" id="pay-wallet-sub">€64.00 balance · 42,180 pts</div>
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Price Breakdown -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+              <div class="app-card rounded-3xl p-5">
+                <div class="text-[10px] font-telemetry-mono uppercase tracking-wider text-text-secondary mb-4">PRICE BREAKDOWN</div>
+                <div class="space-y-2.5 text-sm">
+                  <div class="flex justify-between"><span class="text-text-secondary" id="pay-line-fare-label">Flex fare × 1</span><span class="font-semibold text-text-primary" id="pay-line-fare">€194</span></div>
+                  <div class="flex justify-between"><span class="text-text-secondary">Seat selection</span><span class="font-semibold text-text-primary" id="pay-line-seat">Included</span></div>
+                  <div class="flex justify-between"><span class="text-text-secondary">Taxes and charges</span><span class="font-semibold text-text-primary">€31</span></div>
+                  <div class="flex justify-between text-emerald-600 dark:text-emerald-400"><span>Gold tier discount</span><span class="font-semibold">-€12</span></div>
+                  <div class="pt-3 border-t border-border-hairline flex justify-between items-baseline">
+                    <span class="font-bold text-text-primary">Total</span>
+                    <span class="text-2xl font-extrabold text-text-primary" id="pay-total-amount">€213</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-2 text-xs text-text-secondary px-1">
+                <span class="material-symbols-outlined text-sm mt-0.5">lock</span>
+                <span>Fare held for 18 minutes. You can cancel free of charge within 24 hours of booking.</span>
+              </div>
+
+              <button class="w-full py-4 rounded-2xl bg-[#246bfd] hover:bg-[#1d5be0] text-white font-bold text-sm shadow-[0_12px_28px_rgba(36,107,253,0.35)] transition-all" data-cursor-label="PAY NOW" id="pay-confirm-btn" type="button">
+                Pay and confirm €213
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOOK STEP 8 (SCREEN 12): YOU'RE BOOKED -->
+        <div class="book-step hidden max-w-md mx-auto py-4" id="book-step-booked">
+          <div class="text-center mb-6">
+            <div class="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center mx-auto mb-3 animate-bounce">
+              <span class="material-symbols-outlined text-2xl">check</span>
+            </div>
+            <h2 class="text-3xl font-extrabold text-text-primary">You're booked</h2>
+            <p class="text-xs text-text-secondary mt-1.5" id="booked-email-note">
+              Confirmation sent to sophia.w@mail.com. Check in opens 24 hours before departure.
+            </p>
+          </div>
+
+          <!-- Perforated Ticket Stub -->
+          <div class="app-card rounded-3xl p-6 mb-5 overflow-hidden">
+            <div class="flex items-center justify-between mb-5">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-md bg-[#246bfd] flex items-center justify-center">
+                  <svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 64 64"><path d="M13 20h38l-5 8H20l-7-8zm7 12h29l-6 8H24l-4-8zm14 12l-9 9v-9h9z"/></svg>
+                </div>
+                <span class="text-sm font-bold text-text-primary">AEROLINK</span>
+              </div>
+              <span class="font-telemetry-mono text-xs text-text-secondary" id="booked-pnr">AX-8F2K19</span>
+            </div>
+
+            <div class="grid grid-cols-12 items-center mb-3">
+              <div class="col-span-4">
+                <div class="text-3xl font-extrabold text-text-primary" id="booked-from-code">AMS</div>
+                <div class="text-xs text-text-secondary" id="booked-from-city">Amsterdam</div>
+              </div>
+              <div class="col-span-4">
+                <svg class="w-full h-8 overflow-visible" viewBox="0 0 120 30">
+                  <path d="M 8 24 Q 60 0 112 24" fill="none" stroke="#246bfd" stroke-width="2" />
+                </svg>
+              </div>
+              <div class="col-span-4 text-right">
+                <div class="text-3xl font-extrabold text-text-primary" id="booked-to-code">BCN</div>
+                <div class="text-xs text-text-secondary" id="booked-to-city">Barcelona</div>
+              </div>
+            </div>
+            <div class="text-xs text-text-secondary pb-5" id="booked-datetime">Fri 11 Sep 2026 · 07:20 · AX 412</div>
+
+            <div class="ticket-perforated pt-5">
+              <div class="grid grid-cols-3 gap-3 mb-4">
+                <div>
+                  <div class="text-[11px] text-text-secondary">Seat</div>
+                  <div class="text-sm font-bold text-text-primary mt-0.5" id="booked-seat">12A</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-text-secondary">Fare</div>
+                  <div class="text-sm font-bold text-text-primary mt-0.5" id="booked-fare">Flex</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-text-secondary">Paid</div>
+                  <div class="text-sm font-bold text-text-primary mt-0.5" id="booked-paid">€213</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-telemetry-mono-bold text-[10px] -rotate-2">PAID</span>
+                <span class="px-2.5 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/30 text-primary font-telemetry-mono-bold text-[10px] rotate-1" id="booked-seat-pill">SEAT 12A</span>
+                <span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-telemetry-mono-bold text-[10px] -rotate-1">GOLD</span>
+              </div>
+            </div>
+          </div>
+
+          <button class="w-full py-3.5 rounded-2xl bg-[#0b1120] hover:bg-[#17213b] dark:bg-[#246bfd] dark:hover:bg-[#1d5be0] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition-all mb-3" data-cursor-label="PASS" id="booked-view-pass-btn" type="button">
+            <span class="material-symbols-outlined text-lg">qr_code_2</span>
+            <span>View boarding pass</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button class="py-3 rounded-2xl app-card font-semibold text-xs text-text-primary flex items-center justify-center gap-1.5 hover:border-primary/40" id="booked-wallet-btn" type="button">
+              <span class="material-symbols-outlined text-base">account_balance_wallet</span>
+              <span>Wallet</span>
+            </button>
+            <button class="py-3 rounded-2xl app-card font-semibold text-xs text-text-primary flex items-center justify-center gap-1.5 hover:border-primary/40" id="booked-mytrips-btn" type="button">
+              <span class="material-symbols-outlined text-base">home</span>
+              <span>My trips</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 3 (SCREEN 13): BOARDING PASS (3D TAP TO FLIP) ================= -->
+      <section class="app-view hidden max-w-4xl mx-auto px-4 md:px-8 py-6 view-enter" id="view-pass">
+        <div class="obsidian-card rounded-[32px] p-5 sm:p-8 max-w-lg mx-auto">
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-3">
+              <button aria-label="Back to Trips" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white" data-nav-view="trips" type="button">
+                <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+              </button>
+              <div>
+                <h2 class="text-lg font-bold text-white">Boarding pass</h2>
+                <p class="text-[11px] text-slate-400">Tap the pass to flip it over</p>
+              </div>
+            </div>
+            <button aria-label="Share boarding pass" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white" id="pass-share-btn" type="button">
+              <span class="material-symbols-outlined text-[18px]">share</span>
+            </button>
+          </div>
+
+          <!-- Boarding Alert Pill -->
+          <div class="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300 flex items-center gap-2 mb-5">
+            <span class="material-symbols-outlined text-sm text-amber-400">warning</span>
+            <span id="pass-boarding-alert">Boarding starts 06:50 · gate D14</span>
+          </div>
+
+          <!-- 3D Flippable Boarding Pass Card -->
+          <div class="pass-flip-scene mb-5">
+            <div class="pass-flip-card cursor-pointer" data-cursor-label="FLIP" id="pass-flip-card" role="button" tabindex="0">
+              <!-- FRONT FACE -->
+              <div class="pass-face bg-white text-slate-900 rounded-3xl p-6 shadow-2xl">
+                <div class="flex items-center justify-between mb-5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-md bg-[#246bfd] flex items-center justify-center">
+                      <svg class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 64 64"><path d="M13 20h38l-5 8H20l-7-8zm7 12h29l-6 8H24l-4-8zm14 12l-9 9v-9h9z"/></svg>
+                    </div>
+                    <span class="text-sm font-bold text-slate-900">AEROLINK</span>
+                  </div>
+                  <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 font-bold text-[11px]">Checked in</span>
+                </div>
+
+                <div class="grid grid-cols-12 items-center pb-5 border-b border-slate-100">
+                  <div class="col-span-4">
+                    <div class="text-3xl font-extrabold text-slate-900" id="pass-from">AMS</div>
+                    <div class="text-xs text-slate-500 mt-0.5" id="pass-dep-time">07:20</div>
+                  </div>
+                  <div class="col-span-4 text-center">
+                    <svg class="w-full h-7 overflow-visible" viewBox="0 0 110 24">
+                      <path d="M 8 20 Q 55 -2 102 20" fill="none" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1.5" />
+                      <circle cx="8" cy="20" r="3" fill="#246bfd" />
+                      <circle cx="102" cy="20" r="3" fill="#246bfd" />
+                    </svg>
+                  </div>
+                  <div class="col-span-4 text-right">
+                    <div class="text-3xl font-extrabold text-slate-900" id="pass-to">BCN</div>
+                    <div class="text-xs text-slate-500 mt-0.5" id="pass-arr-time">09:35</div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-3 py-5 border-b border-dashed border-slate-200">
+                  <div>
+                    <div class="text-[10px] font-telemetry-mono text-slate-400">GATE</div>
+                    <div class="text-lg font-extrabold text-slate-900 mt-0.5" id="pass-gate">D14</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-telemetry-mono text-slate-400">SEAT</div>
+                    <div class="text-lg font-extrabold text-slate-900 mt-0.5" id="pass-seat">12A</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-telemetry-mono text-slate-400">ZONE</div>
+                    <div class="text-lg font-extrabold text-slate-900 mt-0.5">2</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] font-telemetry-mono text-slate-400">FLIGHT</div>
+                    <div class="text-lg font-extrabold text-slate-900 mt-0.5" id="pass-flight-num">412</div>
+                  </div>
+                </div>
+
+                <div class="pt-4">
+                  <div class="font-telemetry-mono text-xs text-slate-500 mb-3" id="pass-pax-upper">WILLIAMS / SOPHIA</div>
+                  <!-- Crisp SVG Barcode -->
+                  <svg class="w-full h-14" preserveAspectRatio="none" viewBox="0 0 260 44">
+                    <g fill="#0f172a">
+                      <rect x="6" y="0" width="3" height="44"/><rect x="12" y="0" width="1.5" height="44"/><rect x="17" y="0" width="4" height="44"/><rect x="24" y="0" width="2" height="44"/><rect x="29" y="0" width="1.5" height="44"/><rect x="34" y="0" width="3.5" height="44"/><rect x="41" y="0" width="2" height="44"/><rect x="46" y="0" width="4" height="44"/><rect x="54" y="0" width="1.5" height="44"/><rect x="59" y="0" width="3" height="44"/><rect x="66" y="0" width="2" height="44"/><rect x="72" y="0" width="4.5" height="44"/><rect x="80" y="0" width="1.5" height="44"/><rect x="85" y="0" width="3" height="44"/><rect x="92" y="0" width="2" height="44"/><rect x="98" y="0" width="3.5" height="44"/><rect x="105" y="0" width="1.5" height="44"/><rect x="110" y="0" width="4" height="44"/><rect x="118" y="0" width="2" height="44"/><rect x="124" y="0" width="3" height="44"/><rect x="131" y="0" width="1.5" height="44"/><rect x="137" y="0" width="4" height="44"/><rect x="145" y="0" width="2" height="44"/><rect x="151" y="0" width="3.5" height="44"/><rect x="159" y="0" width="1.5" height="44"/><rect x="165" y="0" width="4" height="44"/><rect x="173" y="0" width="2" height="44"/><rect x="179" y="0" width="3" height="44"/><rect x="186" y="0" width="1.5" height="44"/><rect x="192" y="0" width="4" height="44"/><rect x="200" y="0" width="2" height="44"/><rect x="206" y="0" width="3.5" height="44"/><rect x="214" y="0" width="1.5" height="44"/><rect x="220" y="0" width="4" height="44"/><rect x="228" y="0" width="2" height="44"/><rect x="234" y="0" width="3" height="44"/><rect x="241" y="0" width="1.5" height="44"/><rect x="247" y="0" width="4" height="44"/>
+                    </g>
+                  </svg>
+                  <div class="text-center font-telemetry-mono text-[11px] tracking-widest text-slate-400 mt-1" id="pass-pnr-code">AX-8F2K19</div>
+                </div>
+              </div>
+
+              <!-- BACK FACE -->
+              <div class="pass-face pass-face-back absolute inset-0 bg-[#0d1424] text-white rounded-3xl p-6 border border-white/15 flex flex-col justify-between shadow-2xl">
+                <div class="flex items-center justify-between">
+                  <span class="font-telemetry-mono-bold text-xs text-sky-400">DIGITAL GATE PASS · VERIFIED</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-telemetry-mono-bold text-[10px]">GOLD FAST TRACK</span>
+                </div>
+
+                <div class="flex flex-col items-center my-3">
+                  <div class="p-3 bg-white rounded-2xl shadow-lg">
+                    <!-- Stylized Scannable QR Matrix -->
+                    <svg class="w-28 h-28" viewBox="0 0 100 100">
+                      <rect width="100" height="100" fill="#ffffff"/>
+                      <rect x="6" y="6" width="26" height="26" fill="none" stroke="#0f172a" stroke-width="5"/><rect x="14" y="14" width="10" height="10" fill="#0f172a"/>
+                      <rect x="68" y="6" width="26" height="26" fill="none" stroke="#0f172a" stroke-width="5"/><rect x="76" y="14" width="10" height="10" fill="#0f172a"/>
+                      <rect x="6" y="68" width="26" height="26" fill="none" stroke="#0f172a" stroke-width="5"/><rect x="14" y="76" width="10" height="10" fill="#0f172a"/>
+                      <path d="M40 10h6v6h-6zm12 0h10v6H52zM40 22h12v6H40zm18 6h6v10h-6zM10 40h10v6H10zm18 0h12v6H28zm18 0h16v6H46zm24 0h14v6H70zm18 0h6v14h-6zM10 52h6v10h-6zm14 4h14v6H24zm20 0h10v10H44zm16 0h12v6H60zm18 8h10v6H78zM40 72h14v6H40zm20 0h8v12h-8zm16 8h12v6H76zM44 84h12v10H44zm24 4h10v6H68z" fill="#0f172a"/>
+                    </svg>
+                  </div>
+                  <div class="font-telemetry-mono text-xs text-slate-300 mt-2">SEQ 042 · LOUNGE PIER D</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 text-xs border-t border-white/10 pt-3">
+                  <div>
+                    <div class="text-slate-400 text-[10px] font-telemetry-mono">CABIN BAG</div>
+                    <div class="font-semibold text-white">1 × 8kg + 23kg Hold</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-slate-400 text-[10px] font-telemetry-mono">TAP CARD</div>
+                    <div class="font-semibold text-sky-400">Flip to front ↻</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button class="py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white flex items-center justify-center gap-2 transition-colors" data-cursor-label="MAP" data-nav-view="airport" type="button">
+              <span class="material-symbols-outlined text-base">location_on</span>
+              <span>Find my gate</span>
+            </button>
+            <button class="py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white flex items-center justify-center gap-2 transition-colors" data-cursor-label="BAGS" data-nav-view="bags" type="button">
+              <span class="material-symbols-outlined text-base">luggage</span>
+              <span>Track my bag</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 4 (SCREEN 14): LIVE FLIGHT TRACKER ================= -->
+      <section class="app-view hidden max-w-4xl mx-auto px-4 md:px-8 py-6 view-enter" id="view-track">
+        <div class="obsidian-card rounded-[32px] p-5 sm:p-8">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              Live · <span id="track-flight-code">AX 412</span>
+            </span>
+            <button aria-label="Aircraft Info" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/15" data-cursor-label="3D" data-nav-view="experience" title="Open 3D Flight View" type="button">
+              <span class="material-symbols-outlined text-[18px]">flight</span>
+            </button>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-5" id="track-route-heading">Amsterdam → Lisbon</h2>
+
+          <!-- Animated 3D Orbital Live Radar & Aircraft Stage -->
+          <div class="rounded-3xl bg-[#070b14] border border-white/10 p-5 mb-5 relative overflow-hidden radar-3d-shell">
+            <svg class="w-full h-56 sm:h-64 overflow-visible" viewBox="0 0 460 220">
+              <defs>
+                <radialGradient id="radarRingGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.20" />
+                  <stop offset="65%" stop-color="#246bfd" stop-opacity="0.06" />
+                  <stop offset="100%" stop-color="#070b14" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="radarPlane3dSphere" cx="38%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.42" />
+                  <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.16" />
+                  <stop offset="85%" stop-color="#1d4ed8" stop-opacity="0.10" />
+                  <stop offset="100%" stop-color="#070b14" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="radarFlightTrailGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#246bfd" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="1" />
+                </linearGradient>
+                <linearGradient id="radarJetTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#7dd3fc" />
+                </linearGradient>
+                <linearGradient id="radarJetBottom" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#1d4ed8" />
+                </linearGradient>
+              </defs>
+
+              <!-- 3D Globe Horizon / Orbital Grid -->
+              <circle cx="230" cy="112" r="102" fill="url(#radarRingGrad)" />
+              <ellipse cx="230" cy="112" rx="102" ry="34" fill="none" stroke="rgba(56,189,248,0.12)" stroke-width="1" />
+              <ellipse cx="230" cy="112" rx="102" ry="66" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+              <ellipse cx="230" cy="112" rx="48" ry="102" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1" />
+              <circle cx="230" cy="112" r="102" fill="none" stroke="rgba(56,189,248,0.10)" stroke-width="1.1" />
+
+              <!-- Alternate Corridors -->
+              <path d="M 35 170 Q 230 10 425 170" fill="none" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 5" stroke-width="1.2" />
+              <path d="M 35 170 Q 230 70 425 170" fill="none" stroke="rgba(148,163,184,0.22)" class="radar-dash-flow" stroke-width="1.4" />
+              <path d="M 35 170 Q 230 115 425 170" fill="none" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 5" stroke-width="1.1" />
+
+              <!-- Active Great-Circle Flight Arc -->
+              <path d="M 35 170 Q 230 35 425 170" fill="none" stroke="rgba(56,189,248,0.20)" stroke-width="2.2" />
+              <path d="M 35 170 Q 130 92 212 103" fill="none" id="radar-progress-arc" stroke="url(#radarFlightTrailGrad)" stroke-linecap="round" stroke-width="3.2" />
+
+              <circle cx="35" cy="170" r="7" fill="rgba(36,107,253,0.20)" />
+              <circle cx="35" cy="170" r="4" fill="#246bfd" />
+              <text x="26" y="194" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="600">AMS</text>
+
+              <circle cx="425" cy="170" r="7" fill="rgba(16,185,129,0.14)" />
+              <circle cx="425" cy="170" r="4" fill="rgba(148,163,184,0.75)" />
+              <text x="415" y="194" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11" font-weight="600">LIS</text>
+
+              <!-- 3D Orbital Gyroscope Envelope + Forward Aircraft -->
+              <g id="radar-plane-group" transform="translate(212, 103)">
+                <!-- Volumetric 3D Shaded Sphere Around Plane -->
+                <circle cx="0" cy="0" r="30" fill="url(#radarPlane3dSphere)" />
+                <circle cx="0" cy="0" r="24" fill="none" stroke="rgba(56,189,248,0.34)" stroke-width="1" />
+
+                <!-- 3D Tilted Orbital Rings & Octahedral Wireframe animated smoothly in JS -->
+                <g id="radar-3d-rings">
+                  <ellipse id="radar-ring-1" cx="0" cy="0" rx="28" ry="10.5" fill="none" stroke="rgba(56,189,248,0.72)" stroke-width="1.2" transform="rotate(-24)" />
+                  <ellipse id="radar-ring-2" cx="0" cy="0" rx="28" ry="10.5" fill="none" stroke="rgba(36,107,253,0.65)" stroke-width="1.15" transform="rotate(34)" />
+                  <ellipse id="radar-ring-3" cx="0" cy="0" rx="11" ry="26" fill="none" stroke="rgba(186,230,253,0.38)" stroke-dasharray="3 3" stroke-width="1" transform="rotate(8)" />
+                  <!-- 3D Polyhedral Wireframe Halo around aircraft -->
+                  <polygon id="radar-3d-cage" points="0,-24 22,-7 15,20 -15,20 -22,-7" fill="rgba(56,189,248,0.05)" stroke="rgba(125,211,252,0.42)" stroke-width="0.95" />
+                  <line x1="0" y1="-24" x2="0" y2="20" stroke="rgba(125,211,252,0.18)" stroke-width="0.8" />
+                  <line x1="-22" y1="-7" x2="22" y2="-7" stroke="rgba(125,211,252,0.18)" stroke-width="0.8" />
+                  <!-- Orbital telemetry nodes -->
+                  <circle cx="28" cy="0" r="2.2" fill="#38bdf8" />
+                  <circle cx="-28" cy="0" r="2" fill="#60a5fa" />
+                </g>
+
+                <!-- Forward-Pointing 3D-Shaded Jet (rotates cleanly along flight tangent) -->
+                <g id="radar-plane-craft" transform="rotate(-8)">
+                  <!-- Engine exhaust wake -->
+                  <line x1="-20" y1="0" x2="-9" y2="0" stroke="#7dd3fc" stroke-linecap="round" stroke-opacity="0.7" stroke-width="2.2" />
+                  <!-- Starboard/bottom wing & fuselage shadow (3D depth) -->
+                  <path d="M13 0 C10.6 -1.5 6.5 -2.2 2.8 -2.2 L-3.8 -10.4 L-6.1 -10.4 L-2.2 -2.2 L-7.8 -1.7 L-10.6 -5 L-12.4 -5 L-10.5 0 L-12.4 5 L-10.6 5 L-7.8 1.7 L-2.2 2.2 L-6.1 10.4 L-3.8 10.4 L2.8 2.2 C6.5 2.2 10.6 1.5 13 0 Z" fill="url(#radarJetBottom)" stroke="#0f172a" stroke-opacity="0.45" stroke-width="0.7" />
+                  <!-- Lit upper port wing & cockpit spine (3D highlight) -->
+                  <path d="M13 0 C10.6 -1.4 6.5 -2.1 2.8 -2.1 L-3.8 -10.4 L-6.1 -10.4 L-2.2 -2.1 L-10.5 0 Z" fill="url(#radarJetTop)" />
+                  <ellipse cx="7.4" cy="0" rx="2.4" ry="0.9" fill="#0ea5e9" fill-opacity="0.7" />
+                </g>
+              </g>
+            </svg>
+            <div class="text-center font-telemetry-mono text-[11px] text-slate-400 -mt-2">Live 3D orbital radar · real-time telemetry</div>
+          </div>
+
+          <!-- 3 Telemetry Boxes -->
+          <div class="grid grid-cols-3 gap-3 mb-5">
+            <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
+              <div class="text-[10px] font-telemetry-mono text-slate-400">ALTITUDE</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-white mt-1" id="track-alt-val">11,278</div>
+              <div class="text-[11px] text-slate-400">metres</div>
+            </div>
+            <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
+              <div class="text-[10px] font-telemetry-mono text-slate-400">GROUND SPEED</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-white mt-1" id="track-spd-val">842</div>
+              <div class="text-[11px] text-slate-400">km/h</div>
+            </div>
+            <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
+              <div class="text-[10px] font-telemetry-mono text-slate-400">LANDS IN</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-cyan-400 mt-1" id="track-eta-val">84 min</div>
+              <div class="text-[11px] text-slate-400">on time</div>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 mb-5">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="font-telemetry-mono text-slate-400">PROGRESS</span>
+              <span class="font-bold text-white" id="track-progress-pct">46%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-[#246bfd] to-[#38bdf8] transition-all duration-700" id="track-progress-bar" style="width: 46%;"></div>
+            </div>
+          </div>
+
+          <!-- Flight Timeline -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-5 mb-4">
+            <div class="text-[10px] font-telemetry-mono text-slate-400 uppercase tracking-wider mb-4">FLIGHT TIMELINE</div>
+            <div class="space-y-4">
+              <div class="flex items-start gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 mt-1.5 shrink-0"></span>
+                <div>
+                  <div class="text-sm font-semibold text-white">Departed Amsterdam</div>
+                  <div class="text-xs text-slate-400">14:05 · 3 min early</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 ring-4 ring-cyan-400/20 mt-1.5 shrink-0 animate-pulse"></span>
+                <div>
+                  <div class="text-sm font-semibold text-white">Cruising at FL370</div>
+                  <div class="text-xs text-slate-400">over Bay of Biscay</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 opacity-60">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-500 mt-1.5 shrink-0"></span>
+                <div>
+                  <div class="text-sm font-semibold text-white">Begins descent</div>
+                  <div class="text-xs text-slate-400">in 62 min</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-3 opacity-60">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-500 mt-1.5 shrink-0"></span>
+                <div>
+                  <div class="text-sm font-semibold text-white">Arrive Lisbon</div>
+                  <div class="text-xs text-slate-400">16:40 · gate 24 · belt 4</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Aircraft Info -->
+          <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 flex items-center gap-3.5">
+            <img alt="KLM / AEROLINK Live Fleet" class="w-14 h-10 rounded-xl object-cover border border-white/15 shrink-0" src="images/airlines/klm-jet.jpg" />
+            <div>
+              <div class="text-xs font-bold text-white">PH-AXN · A320neo · Operated with KLM / AEROLINK</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Previous leg LIS → AMS landed 12 min early. No delay carried forward.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 5 (SCREEN 15): YOUR BAG / BAGTRACK ================= -->
+      <section class="app-view hidden max-w-3xl mx-auto px-4 md:px-8 py-6 view-enter" id="view-bags">
+        <div class="mb-5">
+          <div class="font-telemetry-mono text-xs text-text-secondary" id="bag-flight-eyebrow">AX 412 · AMS → LIS</div>
+          <h2 class="text-3xl font-extrabold tracking-tight text-text-primary mt-1">Your bag</h2>
+        </div>
+
+        <!-- Tag Summary Card -->
+        <div class="app-card rounded-3xl p-5 mb-5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-surface-container-lowest border border-border-hairline flex items-center justify-center text-text-secondary">
+              <span class="material-symbols-outlined">luggage</span>
+            </div>
+            <div>
+              <div class="text-base font-extrabold text-text-primary" id="bag-tag-title">Tag 0412 2481</div>
+              <div class="text-xs text-text-secondary mt-0.5" id="bag-tag-subtitle">Cabin trolley · 18.4 kg · grey</div>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-blue-500/12 text-primary font-bold text-xs" id="bag-status-pill">On board</span>
+        </div>
+
+        <!-- Scan History Card -->
+        <div class="app-card rounded-3xl p-5 sm:p-6 mb-4">
+          <div class="text-[11px] font-telemetry-mono uppercase tracking-wider text-text-secondary mb-5">SCAN HISTORY</div>
+          <div class="space-y-5 relative" id="bag-scan-timeline"></div>
+
+          <button class="mt-6 w-full py-3.5 rounded-2xl bg-[#0b1120] hover:bg-[#17213b] dark:bg-[#246bfd] dark:hover:bg-[#1d5be0] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all" data-cursor-label="SCAN" id="bag-simulate-scan-btn" type="button">
+            <span class="material-symbols-outlined text-lg">refresh</span>
+            <span>Simulate next scan</span>
+          </button>
+        </div>
+
+        <!-- Info Callout -->
+        <div class="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-start gap-3 text-xs text-blue-800 dark:text-blue-200 mb-6" id="bag-arrival-notice">
+          <span class="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">info</span>
+          <span>Belt 4 in Lisbon arrivals. We will notify you the moment your bag reaches the belt.</span>
+        </div>
+
+        <!-- Lookup Other RFID Tags (Links with existing Security Ops database) -->
+        <div class="app-card rounded-2xl p-4">
+          <div class="font-telemetry-mono-bold text-[10px] uppercase tracking-wider text-text-secondary mb-2">QUICK RFID LOOKUP (E.G. 0412 2481, EK 784502, EK 912440)</div>
+          <form class="flex gap-2" id="user-bag-lookup-form">
+            <input class="aero-input flex-1 rounded-xl px-3.5 py-2 text-xs font-telemetry-mono uppercase" id="user-bag-lookup-input" placeholder="Enter bag tag..." type="text" />
+            <button class="px-4 py-2 rounded-xl bg-[#246bfd] text-white font-bold text-xs" type="submit">Track</button>
+          </form>
+          <div class="mt-2.5" id="user-bag-lookup-result"></div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 6 (SCREEN 16): AIRPORT TERMINAL WAYFINDING ================= -->
+      <section class="app-view hidden max-w-3xl mx-auto px-4 md:px-8 py-6 view-enter" id="view-airport">
+        <div class="flex items-center gap-3 mb-5">
+          <button aria-label="Back to Trips" class="w-10 h-10 rounded-full app-card flex items-center justify-center text-text-primary hover:border-primary/50" data-nav-view="trips" type="button">
+            <span class="material-symbols-outlined">arrow_back</span>
+          </button>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-text-primary">Amsterdam Schiphol</h2>
+            <div class="text-xs text-text-secondary">Departures 3 · pier D · gate D14</div>
+          </div>
+        </div>
+
+        <!-- Dark Countdown Banner -->
+        <div class="obsidian-card rounded-3xl p-5 sm:p-6 flex items-center justify-between gap-4 mb-5">
+          <div>
+            <div class="font-telemetry-mono text-[10px] uppercase tracking-wider text-slate-400">LEAVE FOR THE GATE IN</div>
+            <div class="text-3xl sm:text-4xl font-extrabold text-white mt-1" id="airport-leave-mins">24 min</div>
+          </div>
+          <!-- Animated Walk Ring -->
+          <div class="relative w-16 h-16 flex items-center justify-center shrink-0">
+            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5" />
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#38bdf8" stroke-dasharray="163" stroke-dashoffset="36" stroke-linecap="round" stroke-width="5" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+              <span class="text-sm font-extrabold text-white">13</span>
+              <span class="text-[9px] text-slate-400">min walk</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tabs: To your gate | Security | Amenities -->
+        <div class="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-surface-container-lowest border border-border-hairline mb-5" id="airport-subtabs">
+          <button class="py-2 rounded-xl text-xs font-bold bg-surface-elevated shadow-sm text-text-primary" data-airport-tab="gate" type="button">To your gate</button>
+          <button class="py-2 rounded-xl text-xs font-semibold text-text-secondary hover:text-text-primary" data-airport-tab="security" type="button">Security</button>
+          <button class="py-2 rounded-xl text-xs font-semibold text-text-secondary hover:text-text-primary" data-airport-tab="amenities" type="button">Amenities</button>
+        </div>
+
+        <!-- Dynamic Airport Tab Panel + Animated Terminal Pier D Map -->
+        <div class="app-card rounded-3xl p-5 sm:p-6">
+          <div class="space-y-4 mb-6" id="airport-tab-content"></div>
+
+          <!-- Architectural Terminal Concourse Map (Inter Typography Throughout) -->
+          <div class="schiphol-map-shell rounded-2xl bg-surface-container-lowest border border-border-hairline p-4 sm:p-5 overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+              <div>
+                <div class="text-[12px] font-semibold tracking-tight text-text-primary">Schiphol Departures 3 · Pier D Terminal Map</div>
+                <div class="text-[11px] text-text-secondary">Interactive walking corridor to your boarding gate</div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-semibold">
+                <span class="material-symbols-outlined text-[14px]">directions_walk</span>
+                <span>Gate D14 · 13 min walk</span>
+              </span>
+            </div>
+
+            <svg class="w-full h-48 sm:h-52 select-none" viewBox="0 0 600 192" style="font-family: Inter, 'Inter Fallback', system-ui, sans-serif;">
+              <defs>
+                <linearGradient id="schipholCorridorGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#246bfd" />
+                  <stop offset="48%" stop-color="#06b6d4" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+                <linearGradient id="schipholHallGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#246bfd" stop-opacity="0.10" />
+                  <stop offset="100%" stop-color="#246bfd" stop-opacity="0.03" />
+                </linearGradient>
+                <linearGradient id="schipholPierGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.08" />
+                  <stop offset="100%" stop-color="#10b981" stop-opacity="0.11" />
+                </linearGradient>
+              </defs>
+
+              <!-- Architectural Concourse Floorplan (Connected Terminal Wings) -->
+              <path d="M 20 34 C 20 25 27 18 36 18 L 154 18 C 163 18 170 25 170 34 L 170 42 L 320 42 C 328 42 334 48 334 56 L 334 48 C 334 39 341 32 350 32 L 560 32 C 571 32 580 41 580 52 L 580 144 C 580 155 571 164 560 164 L 350 164 C 341 164 334 157 334 148 L 334 142 L 170 142 L 170 152 C 170 161 163 168 154 168 L 36 168 C 27 168 20 161 20 152 Z" fill="rgba(148,163,184,0.06)" stroke="rgba(148,163,184,0.20)" stroke-width="1.2" />
+
+              <!-- Zone Overlays (Synced with Sub-tabs) -->
+              <rect id="schiphol-zone-gate" class="schiphol-zone" x="26" y="24" width="138" height="138" rx="14" fill="url(#schipholHallGrad)" stroke="rgba(36,107,253,0.18)" stroke-width="1" />
+              <rect id="schiphol-zone-security" class="schiphol-zone" x="176" y="48" width="152" height="88" rx="12" fill="rgba(148,163,184,0.08)" stroke="rgba(148,163,184,0.22)" stroke-width="1" />
+              <rect id="schiphol-zone-pier" class="schiphol-zone" x="340" y="38" width="234" height="120" rx="14" fill="url(#schipholPierGrad)" stroke="rgba(16,185,129,0.22)" stroke-width="1" />
+
+              <!-- Jetbridge Silhouettes along Pier D -->
+              <rect x="408" y="16" width="22" height="16" rx="4" fill="rgba(148,163,184,0.18)" />
+              <text x="419" y="27" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="600">D10</text>
+              <rect x="466" y="16" width="22" height="16" rx="4" fill="rgba(148,163,184,0.18)" />
+              <text x="477" y="27" text-anchor="middle" fill="#64748b" font-size="8.5" font-weight="600">D12</text>
+              <rect x="524" y="14" width="28" height="18" rx="5" fill="rgba(16,185,129,0.20)" stroke="rgba(16,185,129,0.45)" stroke-width="1" />
+              <text x="538" y="26" text-anchor="middle" fill="#059669" font-size="8.5" font-weight="700">D14</text>
+
+              <!-- Architectural Zone Titles (Inter, Clean Micro Headers) -->
+              <text x="95" y="45" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="600">Departures Hall 3</text>
+              <text x="252" y="66" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="600">Security &amp; Passport</text>
+              <text x="457" y="57" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="600">Pier D Concourse</text>
+
+              <!-- Sleek Architectural Corridor Rail & Continuous Path (No dotted lines, no moving dot) -->
+              <path d="M 78 106 L 154 106 C 172 106 180 96 198 96 L 538 96" fill="none" stroke="rgba(148,163,184,0.20)" stroke-width="8" stroke-linecap="round" />
+              <path d="M 78 106 L 154 106 C 172 106 180 96 198 96 L 538 96" fill="none" stroke="url(#schipholCorridorGrad)" stroke-opacity="0.22" stroke-width="7" stroke-linecap="round" />
+              <path d="M 78 106 L 154 106 C 172 106 180 96 198 96 L 538 96" fill="none" stroke="url(#schipholCorridorGrad)" stroke-width="3" stroke-linecap="round" />
+
+              <!-- Waypoint 1: You Are Here -->
+              <g data-map-tip="You are here · Departures Hall 3">
+                <circle cx="78" cy="106" r="13" fill="rgba(36,107,253,0.14)" />
+                <circle cx="78" cy="106" r="7" fill="#246bfd" stroke="#ffffff" stroke-width="2" />
+                <text x="78" y="133" text-anchor="middle" fill="#246bfd" font-size="10" font-weight="700">You</text>
+                <text x="78" y="146" text-anchor="middle" fill="#64748b" font-size="9" font-weight="500">Check-in Hall</text>
+              </g>
+
+              <!-- Waypoint 2: Security Lane C -->
+              <g>
+                <circle cx="212" cy="96" r="11" fill="rgba(245,158,11,0.16)" />
+                <circle cx="212" cy="96" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="1.8" />
+                <text x="212" y="122" text-anchor="middle" fill="#d97706" font-size="10" font-weight="700">Lane C</text>
+                <text x="212" y="134" text-anchor="middle" fill="#64748b" font-size="9" font-weight="500">12m queue</text>
+              </g>
+
+              <!-- Waypoint 3: Passport Control -->
+              <g>
+                <circle cx="294" cy="96" r="11" fill="rgba(6,182,212,0.16)" />
+                <circle cx="294" cy="96" r="6" fill="#06b6d4" stroke="#ffffff" stroke-width="1.8" />
+                <text x="294" y="122" text-anchor="middle" fill="#0891b2" font-size="10" font-weight="700">Passport</text>
+                <text x="294" y="134" text-anchor="middle" fill="#64748b" font-size="9" font-weight="500">No queue</text>
+              </g>
+
+              <!-- Waypoint 4: AEROLINK Lounge (sleek badge, not plain square) -->
+              <g>
+                <rect x="386" y="83" width="26" height="26" rx="9" fill="#0891b2" stroke="#ffffff" stroke-width="1.8" />
+                <path d="M394 94h8v5a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3v-5zm8 1h1.5a1.5 1.5 0 0 1 0 3H402" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+                <text x="399" y="127" text-anchor="middle" fill="#0891b2" font-size="10" font-weight="700">Lounge</text>
+                <text x="399" y="139" text-anchor="middle" fill="#64748b" font-size="9" font-weight="500">Gold Access</text>
+              </g>
+
+              <!-- Waypoint 5: Gate D14 Destination -->
+              <g>
+                <circle cx="538" cy="96" r="15" fill="rgba(16,185,129,0.18)" />
+                <circle cx="538" cy="96" r="9" fill="#10b981" stroke="#ffffff" stroke-width="2" />
+                <path d="M534.5 96l2.3 2.3 4.7-4.7" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
+                <text x="538" y="127" text-anchor="middle" fill="#059669" font-size="10.5" font-weight="700">Gate D14</text>
+                <text x="538" y="140" text-anchor="middle" fill="#64748b" font-size="9" font-weight="500">Boards 06:50</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 7 (SCREEN 17): ME / PROFILE & GOLD LOYALTY ================= -->
+      <section class="app-view hidden max-w-2xl mx-auto px-4 md:px-8 py-6 view-enter" id="view-me">
+        <div class="mb-5">
+          <h2 class="text-3xl font-extrabold tracking-tight text-text-primary" id="me-fullname">Sophia Williams</h2>
+          <div class="text-xs text-text-secondary mt-1" id="me-member-id">Member since 2019 · AX 4471 8820</div>
+        </div>
+
+        <!-- Dark Gold Loyalty Card -->
+        <div class="obsidian-card rounded-[28px] p-6 mb-5">
+          <div class="flex items-center gap-5">
+            <!-- Animated SVG Donut Ring -->
+            <div class="relative w-20 h-20 flex items-center justify-center shrink-0">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="6" />
+                <circle cx="40" cy="40" r="32" fill="none" id="me-tier-ring" stroke="#f59e0b" stroke-dasharray="201" stroke-dashoffset="32" stroke-linecap="round" stroke-width="6" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center leading-tight">
+                <span class="text-[11px] font-extrabold text-amber-400">GOLD</span>
+                <span class="text-[10px] text-slate-300" id="me-tier-pct">84%</span>
+              </div>
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="text-3xl font-extrabold text-white" id="me-points-count">42,180</div>
+              <div class="text-xs text-slate-400 mt-1" id="me-points-sub">points · 8,200 more for Platinum before 31 Dec</div>
+              <button class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white transition-colors" data-cursor-label="REDEEM" id="me-spend-points-btn" type="button">
+                <span class="material-symbols-outlined text-sm text-amber-400">auto_awesome</span>
+                <span>Spend points</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Lifetime Stat Cards -->
+        <div class="grid grid-cols-3 gap-3 mb-5">
+          <div class="app-card rounded-2xl p-4">
+            <div class="text-2xl font-extrabold text-text-primary" id="me-stat-flights">34</div>
+            <div class="text-xs text-text-secondary mt-0.5">Flights</div>
+          </div>
+          <div class="app-card rounded-2xl p-4">
+            <div class="text-2xl font-extrabold text-text-primary">82,400</div>
+            <div class="text-xs text-text-secondary mt-0.5">Km flown</div>
+          </div>
+          <div class="app-card rounded-2xl p-4">
+            <div class="text-2xl font-extrabold text-text-primary">12</div>
+            <div class="text-xs text-text-secondary mt-0.5">Countries</div>
+          </div>
+        </div>
+
+        <!-- Settings Rows -->
+        <div class="app-card rounded-3xl divide-y divide-border-hairline overflow-hidden mb-5">
+          <button class="w-full p-4 flex items-center justify-between hover:bg-surface-container-low transition-colors text-left" data-me-setting="passport" type="button">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-emerald-500 text-xl">verified_user</span>
+              <span class="text-sm font-semibold text-text-primary">Passport and documents</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-text-secondary">
+              <span>Verified</span>
+              <span class="material-symbols-outlined text-base">chevron_right</span>
+            </div>
+          </button>
+
+          <button class="w-full p-4 flex items-center justify-between hover:bg-surface-container-low transition-colors text-left" data-me-setting="payments" type="button">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-text-secondary text-xl">credit_card</span>
+              <span class="text-sm font-semibold text-text-primary">Payment methods</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-text-secondary">
+              <span>2 saved</span>
+              <span class="material-symbols-outlined text-base">chevron_right</span>
+            </div>
+          </button>
+
+          <button class="w-full p-4 flex items-center justify-between hover:bg-surface-container-low transition-colors text-left" data-me-setting="prefs" type="button">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-text-secondary text-xl">airline_seat_recline_normal</span>
+              <span class="text-sm font-semibold text-text-primary">Seat and meal preferences</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-text-secondary">
+              <span id="me-prefs-summary">Aisle · vegetarian</span>
+              <span class="material-symbols-outlined text-base">chevron_right</span>
+            </div>
+          </button>
+
+          <button class="w-full p-4 flex items-center justify-between hover:bg-surface-container-low transition-colors text-left" data-me-setting="notifications" type="button">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-text-secondary text-xl">notifications</span>
+              <span class="text-sm font-semibold text-text-primary">Notifications</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-text-secondary">
+              <span>Gate, delay, bag</span>
+              <span class="material-symbols-outlined text-base">chevron_right</span>
+            </div>
+          </button>
+
+          <button class="w-full p-4 flex items-center justify-between hover:bg-surface-container-low transition-colors text-left" data-me-setting="benefits" type="button">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-amber-500 text-xl">emoji_events</span>
+              <span class="text-sm font-semibold text-text-primary">AEROLINK Gold benefits</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-text-secondary">
+              <span>6 active</span>
+              <span class="material-symbols-outlined text-base">chevron_right</span>
+            </div>
+          </button>
+        </div>
+
+        <button class="w-full py-3.5 rounded-2xl app-card hover:border-red-500/40 text-red-500 font-semibold text-sm flex items-center justify-center gap-2 transition-colors" data-cursor-label="EXIT" id="me-signout-btn" type="button">
+          <span class="material-symbols-outlined text-lg">logout</span>
+          <span>Sign out</span>
+        </button>
+      </section>
+
+      <!-- ================= VIEW 8: 118-FRAME 3D FLIGHT EXPERIENCE & FLEET SHOWCASE ================= -->
+      <section class="app-view hidden" id="view-experience">
+        <div class="relative w-full h-[460vh] -mt-24 sm:-mt-28 bg-surface-space transition-colors duration-300" id="hero-sequence">
+          <div class="sticky top-0 h-screen w-full overflow-hidden">
+            <canvas aria-label="AEROLINK cinematic aircraft scroll animation" class="absolute inset-0 w-full h-full block" id="aero-scroll-canvas"></canvas>
+            <div class="absolute inset-0 pointer-events-none hero-scrim"></div>
+
+            <div class="absolute inset-0 z-10 flex flex-col items-center justify-center pt-48 sm:pt-56 px-4 text-center pointer-events-none will-change-[opacity,transform]" id="hero-intro">
+              <div class="max-w-4xl w-full mx-auto flex flex-col items-center">
+                <h1 class="font-display text-5xl sm:text-7xl lg:text-8xl tracking-[-0.04em] uppercase font-extrabold leading-none drop-shadow-[0_6px_28px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_8px_32px_rgba(5,8,17,0.95)]">
+                  <span class="hero-title-gradient bg-clip-text text-transparent">AEROLINK</span>
+                </h1>
+                <p class="text-base sm:text-xl md:text-2xl font-semibold hero-subtitle-tone max-w-2xl mx-auto mt-2.5">
+                  Every flight, one place · Stratospheric Operations
+                </p>
+              </div>
+            </div>
+
+            <div class="absolute bottom-24 md:bottom-6 left-4 right-4 md:left-10 md:right-10 z-20 flex flex-col gap-2.5">
+              <div class="flex justify-center pointer-events-none" id="scroll-cue">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full hud-glass text-[11px] font-telemetry-mono tracking-wider text-text-primary">
+                  <span class="material-symbols-outlined text-sm text-primary">south</span>
+                  <span>SCROLL TO ENGAGE FLIGHT SEQUENCE</span>
+                </div>
+              </div>
+              <div class="hud-glass rounded-2xl px-4 py-3 md:px-6 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center justify-between lg:justify-start gap-4 md:gap-6">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    <div>
+                      <div class="font-telemetry-mono-bold text-xs text-amber-600 dark:text-turbine-glow" id="hud-flight-status">AL-737 · CLOUD APPROACH</div>
+                      <div class="font-telemetry-mono text-[11px] text-text-secondary">AMS / DXB ➔ STRATOSPHERIC VECTOR</div>
+                    </div>
+                  </div>
+                  <div class="hidden sm:flex items-center gap-5 font-telemetry-mono text-xs border-l border-border-hairline pl-5">
+                    <div><span class="text-text-secondary">ALT:</span> <span class="text-text-primary font-bold" id="hud-altitude">38,000 FT</span></div>
+                    <div><span class="text-text-secondary">SPEED:</span> <span class="text-primary font-bold" id="hud-mach">MACH 0.85</span></div>
+                    <div><span class="text-text-secondary">FRAME:</span> <span class="text-text-primary font-bold" id="hud-frame-counter">001 / 118</span></div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4 lg:w-80 shrink-0">
+                  <div aria-label="Scroll animation progress" aria-valuemax="118" aria-valuemin="1" aria-valuenow="1" class="flex-1 h-2 rounded-full bg-surface-container-highest overflow-hidden relative" data-cursor-label="SCRUB" id="flight-progress-track" role="slider" tabindex="0">
+                    <div class="h-full bg-gradient-to-r from-[#246bfd] via-[#06b6d4] to-[#f59e0b] rounded-full" id="flight-progress-fill" style="width: 0%;"></div>
+                  </div>
+                  <span class="font-telemetry-mono text-[11px] text-primary shrink-0" id="hud-preload-status">SYNCING...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Luxury Fleet & FAQ Showcase -->
+        <div class="max-w-6xl mx-auto px-4 md:px-8 py-16">
+          <div class="text-center max-w-2xl mx-auto mb-12 reveal-on-scroll">
+            <span class="font-telemetry-mono-bold text-xs uppercase tracking-widest text-amber-500">AERODYNAMIC EXCELLENCE</span>
+            <h2 class="text-3xl md:text-5xl font-bold text-text-primary mt-2">Next-generation fleet.</h2>
+            <p class="text-text-secondary mt-3">Ultra-long range A320neo &amp; AL-737 aircraft synced live with global slot operations.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+            <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll">
+              <div class="relative aspect-[16/10] overflow-hidden">
+                <img alt="PIA Boeing 777-200ER" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="images/airlines/pia-777.jpg" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#050811]/85 via-transparent"></div>
+                <div class="absolute bottom-3.5 left-3.5 right-3.5 p-3 rounded-xl hud-glass flex items-center justify-between">
+                  <span class="font-telemetry-mono text-xs font-bold">PIA · BOEING 777</span>
+                  <span class="font-telemetry-mono text-xs text-emerald-500 font-bold">AP-BMH</span>
+                </div>
+              </div>
+            </div>
+            <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll delay-100">
+              <div class="relative aspect-[16/10] overflow-hidden">
+                <img alt="Qatar Airways Airbus A350" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="images/airlines/qatar-a350.jpg" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#050811]/85 via-transparent"></div>
+                <div class="absolute bottom-3.5 left-3.5 right-3.5 p-3 rounded-xl hud-glass flex items-center justify-between">
+                  <span class="font-telemetry-mono text-xs font-bold">QATAR AIRWAYS · A350</span>
+                  <span class="font-telemetry-mono text-xs text-amber-500 font-bold">A7-ALU</span>
+                </div>
+              </div>
+            </div>
+            <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll delay-200">
+              <div class="relative aspect-[16/10] overflow-hidden">
+                <img alt="Emirates Airbus A380" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="images/airlines/emirates-a380.jpg" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#050811]/85 via-transparent"></div>
+                <div class="absolute bottom-3.5 left-3.5 right-3.5 p-3 rounded-xl hud-glass flex items-center justify-between">
+                  <span class="font-telemetry-mono text-xs font-bold">EMIRATES · A380</span>
+                  <span class="font-telemetry-mono text-xs text-primary font-bold">A6-EEX</span>
+                </div>
+              </div>
+            </div>
+            <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll">
+              <div class="relative aspect-[16/10] overflow-hidden">
+                <img alt="KLM Royal Dutch Airlines Boeing 737" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="images/airlines/klm-jet.jpg" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#050811]/85 via-transparent"></div>
+                <div class="absolute bottom-3.5 left-3.5 right-3.5 p-3 rounded-xl hud-glass flex items-center justify-between">
+                  <span class="font-telemetry-mono text-xs font-bold">KLM · BOEING 737</span>
+                  <span class="font-telemetry-mono text-xs text-sky-400 font-bold">AMS HUB</span>
+                </div>
+              </div>
+            </div>
+            <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll delay-100">
+              <div class="relative aspect-[16/10] overflow-hidden">
+                <img alt="British Airways Boeing 747" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="images/airlines/ba-747.jpg" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#050811]/85 via-transparent"></div>
+                <div class="absolute bottom-3.5 left-3.5 right-3.5 p-3 rounded-xl hud-glass flex items-center justify-between">
+                  <span class="font-telemetry-mono text-xs font-bold">BRITISH AIRWAYS · 747</span>
+                  <span class="font-telemetry-mono text-xs text-primary font-bold">G-CIVU</span>
+                </div>
+              </div>
+            </div>
+            <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll delay-200">
+              <div class="relative aspect-[16/10] overflow-hidden">
+                <img alt="Lufthansa Airbus A321" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="images/airlines/lufthansa-jet.jpg" />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#050811]/85 via-transparent"></div>
+                <div class="absolute bottom-3.5 left-3.5 right-3.5 p-3 rounded-xl hud-glass flex items-center justify-between">
+                  <span class="font-telemetry-mono text-xs font-bold">LUFTHANSA · A321</span>
+                  <span class="font-telemetry-mono text-xs text-amber-400 font-bold">D-AISR</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center">
+            <button class="px-6 py-3.5 rounded-full bg-[#246bfd] text-white font-semibold text-sm hover:bg-[#1d5be0] transition-colors" data-nav-view="trips" type="button">
+              Back to My Trips
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECURITY SCREENING CONSOLE (SECURITY & ADMIN) -->
+      <section class="app-view hidden max-w-7xl mx-auto px-4 md:px-8 py-8 view-enter" id="security-console">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div>
+            <span class="font-telemetry-mono-bold text-xs uppercase tracking-widest text-amber-500">SECURITY OPERATIONS CENTER</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-text-primary mt-1">Aviation Screening &amp; Gate Control</h2>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="px-4 py-2.5 rounded-2xl app-card text-center"><div class="text-xl font-bold text-emerald-500" id="sec-stat-cleared">2</div><div class="font-telemetry-mono text-[10px] text-text-secondary">CLEARED</div></div>
+            <div class="px-4 py-2.5 rounded-2xl app-card text-center"><div class="text-xl font-bold text-amber-500" id="sec-stat-pending">1</div><div class="font-telemetry-mono text-[10px] text-text-secondary">PENDING</div></div>
+            <div class="px-4 py-2.5 rounded-2xl app-card text-center"><div class="text-xl font-bold text-red-500" id="sec-stat-flagged">1</div><div class="font-telemetry-mono text-[10px] text-text-secondary">FLAGGED</div></div>
+          </div>
+        </div>
+
+        <div class="p-6 rounded-3xl app-card mb-6 overflow-x-auto">
+          <h3 class="text-lg font-bold text-text-primary mb-4">Live Baggage Security Screening Queue</h3>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-border-hairline font-telemetry-mono text-[10px] text-text-secondary uppercase">
+                <th class="py-2 px-3">Bag Tag</th><th class="py-2 px-3">Passenger</th><th class="py-2 px-3">Checkpoint</th><th class="py-2 px-3">State</th><th class="py-2 px-3">Note</th><th class="py-2 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="security-bag-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 flex flex-col gap-5">
+            <div class="p-5 rounded-3xl app-card">
+              <h3 class="text-base font-bold text-text-primary mb-3">Passenger / Bag Verification</h3>
+              <form class="flex gap-2 mb-3" id="security-verify-form">
+                <input class="aero-input flex-1 rounded-xl px-3 py-2 text-xs font-telemetry-mono" id="security-verify-input" placeholder="USR-204, EK 784502..." type="text" />
+                <button class="px-4 py-2 rounded-xl bg-[#246bfd] text-white font-bold text-xs" type="submit">VERIFY</button>
+              </form>
+              <div id="security-verify-result"></div>
+            </div>
+            <div class="p-5 rounded-3xl app-card">
+              <h3 class="text-base font-bold text-text-primary mb-3">Log Security Report</h3>
+              <form class="flex flex-col gap-2.5" id="security-incident-form">
+                <input class="aero-input rounded-xl px-3 py-2 text-xs" id="sec-inc-checkpoint" placeholder="Checkpoint (e.g. Gate D14)" required type="text" />
+                <select class="aero-input rounded-xl px-3 py-2 text-xs" id="sec-inc-severity">
+                  <option value="LOW">LOW</option><option selected value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option>
+                </select>
+                <textarea class="aero-input rounded-xl px-3 py-2 text-xs" id="sec-inc-summary" placeholder="Describe screening alert..." required rows="2"></textarea>
+                <button class="py-2.5 rounded-full bg-amber-500 text-slate-950 font-bold text-xs" type="submit">Submit Incident</button>
+              </form>
+            </div>
+          </div>
+          <div class="lg:col-span-7 p-5 rounded-3xl app-card">
+            <h3 class="text-base font-bold text-text-primary mb-3">Active Checkpoint Alerts</h3>
+            <div class="flex flex-col gap-3 max-h-96 overflow-y-auto" id="security-incidents-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= BOTTOM PERSISTENT APP DOCK (MOBILE ONLY: TRIPS · BOOK · TRACK · BAGS · ME) ================= -->
+    <nav aria-label="Bottom App Navigation" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md md:hidden hud-glass rounded-2xl px-2 py-1.5 shadow-2xl" id="mobile-dock-nav">
+      <div class="grid grid-cols-5 gap-1">
+        <button class="dock-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-primary font-semibold" data-nav-view="security" type="button">
+          <span class="material-symbols-outlined text-[20px]">shield</span>
+          <span class="text-[10px]">Security</span>
+        </button>
+        <button class="dock-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-text-secondary" data-nav-view="trips" type="button">
+          <span class="material-symbols-outlined text-[20px]">home</span>
+          <span class="text-[10px]">Trips</span>
+        </button>
+        <button class="dock-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-text-secondary" data-nav-view="track" type="button">
+          <span class="material-symbols-outlined text-[20px]">location_on</span>
+          <span class="text-[10px]">Track</span>
+        </button>
+        <button class="dock-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-text-secondary" data-nav-view="bags" type="button">
+          <span class="material-symbols-outlined text-[20px]">luggage</span>
+          <span class="text-[10px]">Bags</span>
+        </button>
+        <button class="dock-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-text-secondary" data-nav-view="airport" type="button">
+          <span class="material-symbols-outlined text-[20px]">flight_takeoff</span>
+          <span class="text-[10px]">Airport</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ================= GLOBAL INTERACTIVE MODAL (FACE ID / FORGOT / NOTIFS / SPEND POINTS / SETTINGS) ================= -->
+  <div class="hidden fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm items-center justify-center p-4" id="aero-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="app-card rounded-[28px] p-6 max-w-md w-full relative view-enter" id="aero-modal-box">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h3 class="text-lg font-extrabold text-text-primary" id="aero-modal-title">Modal</h3>
+        <button aria-label="Close modal" class="w-8 h-8 rounded-full bg-surface-container-lowest flex items-center justify-center text-text-secondary hover:text-text-primary" id="aero-modal-close" type="button">
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+      </div>
+      <div id="aero-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="hidden fixed top-20 right-4 z-[95] px-4 py-3 rounded-2xl obsidian-card text-xs font-medium text-white shadow-2xl flex items-center gap-2.5 max-w-xs" id="aero-toast">
+    <span class="material-symbols-outlined text-base text-sky-400">info</span>
+    <span id="aero-toast-text">Notification</span>
+  </div>
+
+  <!-- ================= SCRIPTS ================= -->
+  <script src="script.js"></script>
+  <script src="auth-portal.js"></script>
+  <script src="aerolink-app.js"></script>
+</body>
+</html>

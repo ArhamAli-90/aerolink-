@@ -135,6 +135,8 @@ public class Main {
                     relative = "index.html";
                 } else if ("/admin".equalsIgnoreCase(normalizedRoute)) {
                     relative = "admin.html";
+                } else if ("/security".equalsIgnoreCase(normalizedRoute)) {
+                    relative = "security.html";
                 } else {
                     relative = decoded.replaceFirst("^/+", "");
                 }
