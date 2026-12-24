@@ -258,6 +258,59 @@
     if (ptsEl) ptsEl.textContent = `${points.toLocaleString("en-US")} points`;
     if (nextEl) nextEl.textContent = toPlatinum === 0 ? "Platinum unlocked!" : `${toPlatinum.toLocaleString("en-US")} to Platinum`;
     if (barEl) barEl.style.width = `${pct}%`;
+
+    renderPartnerFleetGalleries();
+  }
+
+  function safeFleetImg(src) {
+    const val = String(src || "").trim();
+    if (/^images\/airlines\/[a-z0-9._-]+$/i.test(val) || /^https?:\/\//i.test(val) || /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(val)) {
+      return val;
+    }
+    return "images/airlines/emirates-a380.jpg";
+  }
+
+  function renderPartnerFleetGalleries() {
+    if (typeof window.aerolinkGetAirlines !== "function") return;
+    const activeAirlines = window.aerolinkGetAirlines().filter((a) => a && a.status === "ACTIVE");
+
+    const tripsGrid = document.getElementById("trips-partner-fleet");
+    if (tripsGrid && activeAirlines.length) {
+      tripsGrid.innerHTML = activeAirlines
+        .map(
+          (air) => `
+          <button class="app-card app-card-interactive rounded-2xl overflow-hidden text-left group" data-nav-view="book" type="button">
+            <div class="aspect-[16/10] overflow-hidden relative">
+              <img alt="${escapeHtml(air.name)} ${escapeHtml(air.aircraft)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='images/airlines/emirates-a380.jpg'" src="${escapeHtml(safeFleetImg(air.imageSrc))}" />
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full ${escapeHtml(air.badgeBg || "bg-[#246bfd]/90")} text-white text-[10px] font-bold">${escapeHtml(air.badgeLabel)}</span>
+            </div>
+            <div class="p-3.5">
+              <div class="text-sm font-bold text-text-primary truncate">${escapeHtml(air.name)}</div>
+              <div class="text-xs text-text-secondary truncate mt-0.5">${escapeHtml(air.aircraft)} · ${escapeHtml(air.detail)}</div>
+            </div>
+          </button>`
+        )
+        .join("");
+    }
+
+    const expGrid = document.getElementById("experience-fleet-grid");
+    if (expGrid && activeAirlines.length) {
+      expGrid.innerHTML = activeAirlines
+        .map(
+          (air) => `
+          <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll is-revealed">
+            <div class="relative aspect-[16/10] overflow-hidden">
+              <img alt="${escapeHtml(air.name)} ${escapeHtml(air.aircraft)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" onerror="this.src='images/airlines/emirates-a380.jpg'" src="${escapeHtml(safeFleetImg(air.imageSrc))}" />
+              <div class="absolute inset-0 bg-gradient-to-t from-[#050811]/85 via-transparent"></div>
+              <div class="absolute bottom-3.5 left-3.5 right-3.5 p-3 rounded-xl hud-glass flex items-center justify-between gap-2">
+                <span class="font-telemetry-mono text-xs font-bold truncate">${escapeHtml(air.badgeLabel)} · ${escapeHtml(air.aircraft)}</span>
+                <span class="font-telemetry-mono text-xs ${escapeHtml(air.accentText || "text-primary")} font-bold shrink-0">${escapeHtml(air.flightNo || air.code)}</span>
+              </div>
+            </div>
+          </div>`
+        )
+        .join("");
+    }
   }
 
   document.getElementById("trips-live-flight-card")?.addEventListener("click", () => {
@@ -615,7 +668,7 @@
     const ratio = base / 148;
     const scale = (price) => Math.round(price * ratio);
 
-    return [
+    const baseFlights = [
       {
         id: "AX412",
         flightNo: "AX 412",
@@ -717,6 +770,34 @@
         score: 3
       }
     ];
+
+    if (typeof window.aerolinkGetAirlines === "function") {
+      const customActive = window.aerolinkGetAirlines().filter((a) => a && a.status === "ACTIVE" && !a.isCore);
+      customActive.forEach((air, idx) => {
+        baseFlights.push({
+          id: air.id,
+          flightNo: air.flightNo || `${air.code} ${300 + idx}`,
+          airline: air.name,
+          imageSrc: safeFleetImg(air.imageSrc),
+          aircraft: air.aircraft,
+          dep: "15:20",
+          arr: "17:40",
+          duration: "2h 20m",
+          durationMins: 140,
+          stops: "Nonstop",
+          nonstop: true,
+          badge: "New Partner",
+          badgeTone: "bg-primary/15 text-primary",
+          status: "On time",
+          statusTone: "text-emerald-600 dark:text-emerald-400",
+          scarcity: "",
+          price: scale(Number(air.baseFare || 165)),
+          score: 2.5 + idx * 0.1
+        });
+      });
+    }
+
+    return baseFlights;
   }
 
   function renderResultsStep() {
@@ -1649,10 +1730,16 @@
     renderBagScanTimeline();
     renderAirportTab("gate");
     renderMeProfile();
+    renderPartnerFleetGalleries();
     startRadarLoop();
   }
 
   window.addEventListener("aerolink-auth-login", hydrateAllViews);
+  window.addEventListener("aerolink-airlines-updated", () => {
+    renderPartnerFleetGalleries();
+    const bookResultsEl = document.getElementById("book-step-results");
+    if (bookResultsEl && !bookResultsEl.classList.contains("hidden")) renderResultsStep();
+  });
   window.addEventListener("aerolink-view-change", (e) => {
     const v = e.detail?.view;
     if (v === "trips") renderTripsHome();
@@ -1661,6 +1748,7 @@
     if (v === "track") startRadarLoop();
     if (v === "bags") renderBagScanTimeline();
     if (v === "airport") renderAirportTab("gate");
+    if (v === "experience") renderPartnerFleetGalleries();
     if (v === "me") renderMeProfile();
   });
 

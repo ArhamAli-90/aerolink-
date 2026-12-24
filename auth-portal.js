@@ -15,7 +15,8 @@
     SECURITY_SESSION: "aerolink_security_session_v2",
     BAGS: "aerolink_bags_v2",
     INCIDENTS: "aerolink_incidents_v2",
-    AUDIT: "aerolink_audit_v2"
+    AUDIT: "aerolink_audit_v2",
+    AIRLINES: "aerolink_airlines_v1"
   };
 
   const PATH_NORM = (window.location.pathname || "").replace(/\/+$/, "").toLowerCase();
@@ -375,6 +376,125 @@
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (_) {}
+  }
+
+  function createSeedAirlines() {
+    return [
+      {
+        id: "AIR-PK",
+        code: "PK",
+        badgeLabel: "PIA · PK",
+        name: "Pakistan International Airlines",
+        aircraft: "Boeing 777-200ER",
+        detail: "AP-BMH · Long-Haul",
+        flightNo: "AX 226",
+        baseFare: 212,
+        badgeBg: "bg-emerald-600/90",
+        accentText: "text-emerald-500",
+        imageSrc: "images/airlines/pia-777.jpg",
+        status: "ACTIVE",
+        isCore: true
+      },
+      {
+        id: "AIR-QR",
+        code: "QR",
+        badgeLabel: "QATAR · QR",
+        name: "Qatar Airways",
+        aircraft: "Airbus A350-1000",
+        detail: "A7-ALU · Doha Hub",
+        flightNo: "AX 660",
+        baseFare: 129,
+        badgeBg: "bg-[#6d1d3a]/90",
+        accentText: "text-amber-500",
+        imageSrc: "images/airlines/qatar-a350.jpg",
+        status: "ACTIVE",
+        isCore: true
+      },
+      {
+        id: "AIR-EK",
+        code: "EK",
+        badgeLabel: "EMIRATES · EK",
+        name: "Emirates",
+        aircraft: "Airbus A380-800",
+        detail: "A6-EEX · DXB Terminal 3",
+        flightNo: "AX 118",
+        baseFare: 176,
+        badgeBg: "bg-red-600/90",
+        accentText: "text-primary",
+        imageSrc: "images/airlines/emirates-a380.jpg",
+        status: "ACTIVE",
+        isCore: true
+      },
+      {
+        id: "AIR-KL",
+        code: "KL",
+        badgeLabel: "KLM · KL",
+        name: "KLM Royal Dutch Airlines",
+        aircraft: "Boeing 737-800",
+        detail: "Schiphol AMS Hub",
+        flightNo: "AX 412",
+        baseFare: 148,
+        badgeBg: "bg-sky-600/90",
+        accentText: "text-sky-400",
+        imageSrc: "images/airlines/klm-jet.jpg",
+        status: "ACTIVE",
+        isCore: true
+      },
+      {
+        id: "AIR-BA",
+        code: "BA",
+        badgeLabel: "BRITISH · BA",
+        name: "British Airways",
+        aircraft: "Boeing 747-400",
+        detail: "G-CIVU · LHR Hub",
+        flightNo: "AX 884",
+        baseFare: 118,
+        badgeBg: "bg-blue-800/90",
+        accentText: "text-primary",
+        imageSrc: "images/airlines/ba-747.jpg",
+        status: "ACTIVE",
+        isCore: true
+      },
+      {
+        id: "AIR-LH",
+        code: "LH",
+        badgeLabel: "LUFTHANSA · LH",
+        name: "Lufthansa",
+        aircraft: "Airbus A321-200",
+        detail: "D-AISR · European Network",
+        flightNo: "LH 902",
+        baseFare: 164,
+        badgeBg: "bg-slate-800/90",
+        accentText: "text-amber-400",
+        imageSrc: "images/airlines/lufthansa-jet.jpg",
+        status: "ACTIVE",
+        isCore: true
+      }
+    ];
+  }
+
+  function sanitizeAirlineImage(raw) {
+    const val = String(raw || "").trim();
+    if (/^images\/airlines\/[a-z0-9._-]+$/i.test(val)) return val;
+    if (/^https?:\/\//i.test(val)) return val;
+    if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(val)) return val;
+    return "images/airlines/emirates-a380.jpg";
+  }
+
+  const CORE_AIRLINE_IDS = new Set(["AIR-PK", "AIR-QR", "AIR-EK", "AIR-KL", "AIR-BA", "AIR-LH"]);
+
+  function getAirlines() {
+    let list = loadJson(STORAGE_KEYS.AIRLINES, createSeedAirlines);
+    if (!Array.isArray(list) || !list.length) {
+      list = createSeedAirlines();
+      saveJson(STORAGE_KEYS.AIRLINES, list);
+    }
+    return list;
+  }
+
+  function saveAirlines(list) {
+    saveJson(STORAGE_KEYS.AIRLINES, list);
+    window.dispatchEvent(new CustomEvent("aerolink-airlines-updated", { detail: { airlines: list } }));
   }
 
   const CORE_DEMO_IDS = new Set(["AX-4471", "ADM-001", "SEC-104", "USR-204"]);
@@ -797,6 +917,205 @@
         )
         .join("");
     }
+
+    renderAdminAirlinesPanel();
+  }
+
+  function renderAdminAirlinesPanel() {
+    const listEl = document.getElementById("admin-airlines-list");
+    const countEl = document.getElementById("admin-airlines-count");
+    if (!listEl) return;
+
+    const airlines = getAirlines();
+    if (countEl) countEl.textContent = `${airlines.filter((a) => a.status === "ACTIVE").length} ACTIVE · ${airlines.length} TOTAL`;
+
+    listEl.innerHTML = airlines
+      .map((air) => {
+        const isCore = Boolean(air.isCore) || CORE_AIRLINE_IDS.has(air.id);
+        const safeImg = sanitizeAirlineImage(air.imageSrc);
+        const isActive = air.status === "ACTIVE";
+        return `
+          <div class="p-3.5 rounded-2xl bg-surface-container-low border border-border-hairline flex flex-col gap-3">
+            <div class="flex items-center gap-3">
+              <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(air.name)}" onerror="this.src='images/airlines/emirates-a380.jpg'" class="w-16 h-12 rounded-xl object-cover shrink-0 border border-border-hairline" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-text-primary truncate">${escapeHtml(air.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-telemetry-mono-bold ${isActive ? "bg-emerald-500/15 text-emerald-500" : "bg-red-500/15 text-red-500"} shrink-0">${escapeHtml(air.status)}</span>
+                </div>
+                <div class="text-xs text-text-secondary truncate mt-0.5">${escapeHtml(air.aircraft)} · ${escapeHtml(air.detail)}</div>
+                <div class="font-telemetry-mono text-[10px] text-primary mt-0.5">${escapeHtml(air.badgeLabel)} · ${escapeHtml(air.flightNo)} · €${Number(air.baseFare || 150)}</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-border-hairline">
+              <span class="font-telemetry-mono text-[10px] text-text-secondary">${isCore ? "PARTNER FLEET" : "CUSTOM AIRLINE"}</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-airline-action="toggle" data-airline-id="${escapeHtml(air.id)}" class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-border-hairline text-[10px] font-telemetry-mono hover:border-primary/50">${isActive ? "PAUSE" : "ACTIVATE"}</button>
+                ${
+                  isCore
+                    ? ""
+                    : `<button type="button" data-airline-action="delete" data-airline-id="${escapeHtml(air.id)}" class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-500 text-[10px] font-telemetry-mono hover:bg-red-500/20">DEL</button>`
+                }
+              </div>
+            </div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  function openAddAirlineModal() {
+    if (!currentAccount || currentAccount.role !== "admin" || typeof window.aerolinkOpenModal !== "function") return;
+    window.aerolinkOpenModal(
+      "Add More Airlines",
+      `<form id="add-airline-modal-form" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-text-primary mb-1" for="new-airline-name">Company Name</label>
+            <input id="new-airline-name" type="text" required class="aero-input w-full rounded-xl px-3 py-2 text-xs" placeholder="e.g. Turkish Airlines" />
+          </div>
+          <div>
+            <label class="block font-semibold text-text-primary mb-1" for="new-airline-code">IATA Code</label>
+            <input id="new-airline-code" type="text" required maxlength="4" class="aero-input w-full rounded-xl px-3 py-2 text-xs font-telemetry-mono uppercase" placeholder="e.g. TK" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-text-primary mb-1" for="new-airline-aircraft">Aircraft Model</label>
+            <input id="new-airline-aircraft" type="text" required class="aero-input w-full rounded-xl px-3 py-2 text-xs" placeholder="e.g. Boeing 787-9" />
+          </div>
+          <div>
+            <label class="block font-semibold text-text-primary mb-1" for="new-airline-detail">Hub / Tail / Route Note</label>
+            <input id="new-airline-detail" type="text" required class="aero-input w-full rounded-xl px-3 py-2 text-xs" placeholder="e.g. TC-LLA · Istanbul Hub" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-semibold text-text-primary mb-1" for="new-airline-flight">Flight No</label>
+            <input id="new-airline-flight" type="text" class="aero-input w-full rounded-xl px-3 py-2 text-xs font-telemetry-mono uppercase" placeholder="e.g. TK 1952" />
+          </div>
+          <div>
+            <label class="block font-semibold text-text-primary mb-1" for="new-airline-fare">Base Fare (€)</label>
+            <input id="new-airline-fare" type="number" min="49" max="9999" value="165" class="aero-input w-full rounded-xl px-3 py-2 text-xs font-telemetry-mono" />
+          </div>
+          <div>
+            <label class="block font-semibold text-text-primary mb-1" for="new-airline-color">Badge Color</label>
+            <select id="new-airline-color" class="aero-input w-full rounded-xl px-3 py-2 text-xs">
+              <option value="bg-[#246bfd]/90|text-primary">Royal Blue</option>
+              <option value="bg-emerald-600/90|text-emerald-500">Emerald Green</option>
+              <option value="bg-red-600/90|text-red-500">Crimson Red</option>
+              <option value="bg-amber-600/90|text-amber-500">Gold Amber</option>
+              <option value="bg-sky-600/90|text-sky-400">Sky Cyan</option>
+              <option value="bg-slate-800/90|text-amber-400">Obsidian Slate</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-text-primary mb-1" for="new-airline-preset">Aircraft Photo (Preset or Custom URL / Upload)</label>
+          <select id="new-airline-preset" class="aero-input w-full rounded-xl px-3 py-2 text-xs mb-2">
+            <option value="images/airlines/emirates-a380.jpg">Fleet Photo: Airbus A380 Widebody</option>
+            <option value="images/airlines/qatar-a350.jpg">Fleet Photo: Airbus A350 Long-Haul</option>
+            <option value="images/airlines/pia-777.jpg">Fleet Photo: Boeing 777-200ER</option>
+            <option value="images/airlines/klm-jet.jpg">Fleet Photo: Boeing 737 Narrowbody</option>
+            <option value="images/airlines/ba-747.jpg">Fleet Photo: Boeing 747 Queen</option>
+            <option value="images/airlines/lufthansa-jet.jpg">Fleet Photo: Airbus A321 Euro Jet</option>
+          </select>
+          <input id="new-airline-img-url" type="url" class="aero-input w-full rounded-xl px-3 py-2 text-xs mb-2" placeholder="Optional: paste custom image URL (https://...)" />
+          <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-dashed border-border-subtle cursor-pointer hover:border-primary/60">
+            <span id="new-airline-file-label" class="text-[11px] text-text-secondary truncate">Or choose aircraft image from PC...</span>
+            <span class="px-2.5 py-0.5 rounded-lg bg-primary/10 text-primary font-semibold text-[10px] shrink-0">Upload Image</span>
+            <input id="new-airline-file" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+        <div id="add-airline-error" class="hidden p-2.5 rounded-xl bg-red-500/10 text-red-500 text-[11px]"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#246bfd] hover:bg-[#1d5be0] text-white font-semibold text-xs uppercase tracking-wider shadow-[0_10px_25px_rgba(36,107,253,0.35)]">
+          + Save &amp; Publish Airline Company
+        </button>
+      </form>`
+    );
+
+    let uploadedDataUrl = "";
+    const fileInput = document.getElementById("new-airline-file");
+    const fileLabel = document.getElementById("new-airline-file-label");
+    if (fileInput) {
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        if (fileLabel) fileLabel.textContent = `Processing ${file.name}...`;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 640;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            uploadedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+            if (fileLabel) fileLabel.textContent = `Ready: ${file.name}`;
+          };
+          img.onerror = () => {
+            if (fileLabel) fileLabel.textContent = "Could not load image, using preset/URL.";
+          };
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("add-airline-modal-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = (document.getElementById("new-airline-name")?.value || "").trim();
+      const code = (document.getElementById("new-airline-code")?.value || "").trim().toUpperCase();
+      const aircraft = (document.getElementById("new-airline-aircraft")?.value || "").trim();
+      const detail = (document.getElementById("new-airline-detail")?.value || "").trim();
+      const flightInput = (document.getElementById("new-airline-flight")?.value || "").trim().toUpperCase();
+      const baseFareRaw = Number(document.getElementById("new-airline-fare")?.value || 165);
+      const colorPair = (document.getElementById("new-airline-color")?.value || "bg-[#246bfd]/90|text-primary").split("|");
+      const presetImg = document.getElementById("new-airline-preset")?.value || "images/airlines/emirates-a380.jpg";
+      const customUrl = (document.getElementById("new-airline-img-url")?.value || "").trim();
+      const errEl = document.getElementById("add-airline-error");
+
+      if (!name || !code || !aircraft || !detail) {
+        if (errEl) {
+          errEl.textContent = "Please fill Airline Name, IATA Code, Aircraft Model, and Hub/Route details.";
+          errEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      const airlines = getAirlines();
+      const shortTag = name.split(/\s+/)[0].toUpperCase().slice(0, 10);
+      const newId = `AIR-${code}-${Math.floor(100 + Math.random() * 899)}`;
+      const flightNo = flightInput || `${code} ${Math.floor(101 + Math.random() * 890)}`;
+      const baseFare = Math.max(49, Math.min(9999, Math.round(Number.isFinite(baseFareRaw) ? baseFareRaw : 165)));
+      const chosenImg = sanitizeAirlineImage(uploadedDataUrl || customUrl || presetImg);
+
+      airlines.push({
+        id: newId,
+        code,
+        badgeLabel: `${shortTag} · ${code}`,
+        name,
+        aircraft,
+        detail,
+        flightNo,
+        baseFare,
+        badgeBg: colorPair[0] || "bg-[#246bfd]/90",
+        accentText: colorPair[1] || "text-primary",
+        imageSrc: chosenImg,
+        status: "ACTIVE",
+        isCore: false
+      });
+
+      saveAirlines(airlines);
+      appendAudit(currentAccount.id, "admin", "AIRLINE_ADDED", `Added ${name} (${code} · ${aircraft})`);
+      renderAdminDashboard();
+      if (typeof window.aerolinkCloseModal === "function") window.aerolinkCloseModal();
+      if (typeof window.aerolinkToast === "function") {
+        window.aerolinkToast(`Added ${name} (${code}) to active fleet & booking flights!`);
+      }
+    });
   }
 
   // Security Console Render
@@ -1214,6 +1533,29 @@
   });
 
   document.getElementById("admin-audit-filter")?.addEventListener("change", renderAdminDashboard);
+  document.getElementById("admin-add-airline-btn")?.addEventListener("click", openAddAirlineModal);
+  document.getElementById("admin-add-airline-top-btn")?.addEventListener("click", openAddAirlineModal);
+
+  document.getElementById("admin-airlines-list")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-airline-action]");
+    if (!btn || !currentAccount || currentAccount.role !== "admin") return;
+    const action = btn.getAttribute("data-airline-action");
+    const targetId = btn.getAttribute("data-airline-id");
+    const airlines = getAirlines();
+    const target = airlines.find((a) => a.id === targetId);
+    if (!target) return;
+
+    if (action === "toggle") {
+      target.status = target.status === "ACTIVE" ? "PAUSED" : "ACTIVE";
+      saveAirlines(airlines);
+      appendAudit(currentAccount.id, "admin", "AIRLINE_STATUS", `${target.name} (${target.code}) -> ${target.status}`);
+      renderAdminDashboard();
+    } else if (action === "delete" && !target.isCore && !CORE_AIRLINE_IDS.has(targetId)) {
+      saveAirlines(airlines.filter((a) => a.id !== targetId));
+      appendAudit(currentAccount.id, "admin", "AIRLINE_DELETED", `Removed ${target.name} (${target.code})`);
+      renderAdminDashboard();
+    }
+  });
 
   // Security Actions
   document.getElementById("security-bag-tbody")?.addEventListener("click", (e) => {
@@ -1304,6 +1646,7 @@
     renderHeaderIdentity(currentAccount);
   };
   window.aerolinkGetBags = getBags;
+  window.aerolinkGetAirlines = getAirlines;
 
   // Fallback modal & toast for standalone /admin portal (when aerolink-app.js is not loaded)
   if (typeof window.aerolinkOpenModal !== "function") {

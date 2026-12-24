@@ -1776,7 +1776,7 @@
             <p class="text-text-secondary mt-3">Ultra-long range A320neo &amp; AL-737 aircraft synced live with global slot operations.</p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12" id="experience-fleet-grid">
             <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll">
               <div class="relative aspect-[16/10] overflow-hidden">
                 <img alt="PIA Boeing 777-200ER" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="images/airlines/pia-777.jpg" />
@@ -1854,6 +1854,10 @@
             <span class="font-telemetry-mono-bold text-xs uppercase tracking-widest text-primary">ADMIN COMMAND CENTER · LEVEL 5</span>
             <h2 class="text-3xl sm:text-4xl font-extrabold text-text-primary mt-1">Master Operations &amp; Identity Matrix</h2>
           </div>
+          <button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#246bfd] hover:bg-[#1d5be0] text-white font-semibold text-xs uppercase tracking-wider shadow-[0_10px_25px_rgba(36,107,253,0.35)] transition-all" data-cursor-label="AIRLINES" id="admin-add-airline-top-btn" type="button">
+            <span class="material-symbols-outlined text-base">add_circle</span>
+            <span>Add More Airlines</span>
+          </button>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -1905,6 +1909,23 @@
               <tbody id="admin-accounts-tbody"></tbody>
             </table>
           </div>
+        </div>
+
+        <div class="p-6 rounded-3xl app-card mb-8" id="admin-airlines-section">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-text-primary">Partner Airlines &amp; Fleet Companies</h3>
+              <p class="text-xs text-text-secondary mt-0.5">Manage active airlines or add new carrier companies for Trips, Booking &amp; Fleet Showcase.</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-border-hairline font-telemetry-mono text-[11px] text-text-secondary" id="admin-airlines-count">6 ACTIVE</span>
+              <button class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#246bfd] hover:bg-[#1d5be0] text-white font-semibold text-xs shadow-[0_6px_18px_rgba(36,107,253,0.32)] transition-all" data-cursor-label="ADD" id="admin-add-airline-btn" type="button">
+                <span class="material-symbols-outlined text-[16px]">flight_takeoff</span>
+                <span>Add More Airlines</span>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5" id="admin-airlines-list"></div>
         </div>
 
         <div class="p-6 rounded-3xl app-card">
