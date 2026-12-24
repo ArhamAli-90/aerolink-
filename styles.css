@@ -417,6 +417,24 @@ html.dark .aero-cursor-plane {
   animation: radarPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
+/* 3D Radar Globe & Schiphol Architectural Terminal Styling */
+.radar-3d-shell {
+  perspective: 900px;
+}
+
+.schiphol-map-shell,
+.schiphol-map-shell * {
+  font-family: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif !important;
+}
+
+.schiphol-zone {
+  transition: opacity 0.3s ease, filter 0.3s ease, stroke 0.3s ease;
+}
+
+.schiphol-zone.is-highlighted {
+  filter: drop-shadow(0 8px 18px rgba(36, 107, 253, 0.16));
+}
+
 /* Fare Chart Bar Animation */
 @keyframes fareBarGrow {
   from { transform: scaleY(0); }

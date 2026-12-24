@@ -129,7 +129,15 @@ public class Main {
             try {
                 String rawPath = requestUri.getRawPath();
                 String decoded = URLDecoder.decode(rawPath == null ? "/" : rawPath, StandardCharsets.UTF_8.name());
-                String relative = "/".equals(decoded) ? "index.html" : decoded.replaceFirst("^/+", "");
+                String normalizedRoute = decoded.replaceAll("/+$", "");
+                String relative;
+                if (normalizedRoute.isEmpty()) {
+                    relative = "index.html";
+                } else if ("/admin".equalsIgnoreCase(normalizedRoute)) {
+                    relative = "admin.html";
+                } else {
+                    relative = decoded.replaceFirst("^/+", "");
+                }
                 Path resolved = rootDir.resolve(relative).normalize();
                 if (!resolved.startsWith(rootDir)) {
                     return null;

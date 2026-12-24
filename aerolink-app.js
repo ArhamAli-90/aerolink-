@@ -309,6 +309,66 @@
     if (stepKey === "pay") renderPayStep();
   }
 
+  // ================= VIEW 2 BOOKING ROUTE ARC: SMOOTH 60FPS FORWARD GLIDE =================
+  let bookArcRafId = null;
+  let bookArcStartTs = null;
+
+  function updateBookRouteArcFrame(ts) {
+    const stepEl = document.getElementById("book-step-search");
+    const viewBookEl = document.getElementById("view-book");
+    const planeEl = document.getElementById("book-route-plane");
+    const trailEl = document.getElementById("book-route-progress-arc");
+
+    if (
+      !planeEl ||
+      !stepEl ||
+      !viewBookEl ||
+      stepEl.classList.contains("hidden") ||
+      viewBookEl.classList.contains("hidden")
+    ) {
+      bookArcRafId = null;
+      return;
+    }
+
+    if (bookArcStartTs === null) bookArcStartTs = ts;
+    const cycleMs = 4200;
+    const raw = ((ts - bookArcStartTs) % cycleMs) / cycleMs;
+    // Smooth cubic ease-in-out progress across [0..1]
+    const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+
+    // Quadratic Bezier: P0(22,52), P1(230,-4), P2(438,52)
+    const mt = 1 - t;
+    const x = mt * mt * 22 + 2 * mt * t * 230 + t * t * 438;
+    const y = mt * mt * 52 + 2 * mt * t * -4 + t * t * 52;
+
+    // Exact tangent angle in degrees (+X forward along route)
+    const dx = 2 * mt * (230 - 22) + 2 * t * (438 - 230);
+    const dy = 2 * mt * (-4 - 52) + 2 * t * (52 - -4);
+    const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+    // Soft opacity fade at departure & arrival beacons for seamless loop
+    const alpha = raw < 0.1 ? raw / 0.1 : raw > 0.88 ? Math.max(0, (1 - raw) / 0.12) : 1;
+
+    planeEl.setAttribute("transform", `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${angleDeg.toFixed(2)})`);
+    planeEl.style.opacity = alpha.toFixed(3);
+
+    if (trailEl) {
+      // Exact sub-Bezier from P0(22,52) to P(t) using De Casteljau split control point
+      const cx = (1 - t) * 22 + t * 230;
+      const cy = (1 - t) * 52 + t * -4;
+      trailEl.setAttribute("d", `M 22 52 Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)}`);
+      trailEl.style.opacity = Math.max(0.25, alpha).toFixed(3);
+    }
+
+    bookArcRafId = requestAnimationFrame(updateBookRouteArcFrame);
+  }
+
+  function startBookArcLoop(resetCycle = false) {
+    if (resetCycle) bookArcStartTs = null;
+    if (bookArcRafId) return;
+    bookArcRafId = requestAnimationFrame(updateBookRouteArcFrame);
+  }
+
   function renderSearchStep() {
     const fromApt = getAirport(APP_STATE.fromCode);
     const toApt = getAirport(APP_STATE.toCode);
@@ -335,6 +395,8 @@
         ? "py-1.5 rounded-lg text-xs font-bold bg-[#246bfd] text-white shadow-[0_6px_14px_rgba(36,107,253,0.4)] transition-all"
         : "py-1.5 rounded-lg text-xs font-semibold bg-surface-container-lowest text-text-secondary hover:text-text-primary transition-all";
     });
+
+    startBookArcLoop(false);
   }
 
   document.getElementById("book-swap-btn")?.addEventListener("click", () => {
@@ -1169,28 +1231,12 @@
     showToast(`Pass ${p.pnr} (${p.fromCode} → ${p.toCode}) link copied!`);
   });
 
-  // ================= VIEW 4 (SCREEN 14): LIVE FLIGHT RADAR TRACKER =================
-  let radarTickId = null;
-  function updateLiveRadarFrame() {
-    APP_STATE.radarProgress += 0.28;
-    if (APP_STATE.radarProgress > 86) APP_STATE.radarProgress = 34;
+  // ================= VIEW 4 (SCREEN 14): LIVE 3D ORBITAL FLIGHT RADAR TRACKER =================
+  let radarRafId = null;
+  let lastRadarFrameTs = null;
+  let lastTelemetryUpdateTs = 0;
 
-    const t = APP_STATE.radarProgress / 100;
-    // Quadratic Bezier point between (35,170), control (230,35), (425,170)
-    const mt = 1 - t;
-    const x = mt * mt * 35 + 2 * mt * t * 230 + t * t * 425;
-    const y = mt * mt * 170 + 2 * mt * t * 35 + t * t * 170;
-
-    const planeGroup = document.getElementById("radar-plane-group");
-    if (planeGroup) planeGroup.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
-
-    const progressArc = document.getElementById("radar-progress-arc");
-    if (progressArc) {
-      const cx = (35 + x) * 0.5;
-      const cy = Math.min(170, y - 14);
-      progressArc.setAttribute("d", `M 35 170 Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`);
-    }
-
+  function renderRadarTelemetry(t) {
     const pct = Math.round(APP_STATE.radarProgress);
     const alt = 11278 + Math.round(Math.sin(t * Math.PI * 4) * 35);
     const spd = 842 + Math.round(Math.cos(t * Math.PI * 5) * 6);
@@ -1209,10 +1255,85 @@
     if (etaEl) etaEl.textContent = `${minsLeft} min`;
   }
 
+  function updateLiveRadarFrame(ts) {
+    const trackView = document.getElementById("view-track");
+    if (!trackView || trackView.classList.contains("hidden")) {
+      radarRafId = null;
+      lastRadarFrameTs = null;
+      return;
+    }
+
+    const now = typeof ts === "number" ? ts : performance.now();
+    const dtSec = lastRadarFrameTs ? Math.min(0.1, (now - lastRadarFrameTs) / 1000) : 0.016;
+    lastRadarFrameTs = now;
+
+    // Smooth continuous progression along great-circle arc
+    APP_STATE.radarProgress += dtSec * 0.85;
+    if (APP_STATE.radarProgress > 88) APP_STATE.radarProgress = 30;
+
+    const t = APP_STATE.radarProgress / 100;
+    // Quadratic Bezier point between (35,170), control (230,35), (425,170)
+    const mt = 1 - t;
+    const x = mt * mt * 35 + 2 * mt * t * 230 + t * t * 425;
+    const y = mt * mt * 170 + 2 * mt * t * 35 + t * t * 170;
+
+    // Tangent angle so the jet points forward along the great-circle path
+    const dx = 2 * mt * (230 - 35) + 2 * t * (425 - 230);
+    const dy = 2 * mt * (35 - 170) + 2 * t * (170 - 35);
+    const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+    const planeGroup = document.getElementById("radar-plane-group");
+    if (planeGroup) planeGroup.setAttribute("transform", `translate(${x.toFixed(2)}, ${y.toFixed(2)})`);
+
+    const craftEl = document.getElementById("radar-plane-craft");
+    if (craftEl) craftEl.setAttribute("transform", `rotate(${angleDeg.toFixed(2)})`);
+
+    // 3D Gyroscope Rings & Polyhedral Wireframe Cage around the aircraft
+    const ring1 = document.getElementById("radar-ring-1");
+    const ring2 = document.getElementById("radar-ring-2");
+    const ring3 = document.getElementById("radar-ring-3");
+    const cage = document.getElementById("radar-3d-cage");
+    const sec = now * 0.001;
+    if (ring1) {
+      const ry1 = 6 + Math.abs(Math.sin(sec * 1.15)) * 12;
+      ring1.setAttribute("ry", ry1.toFixed(2));
+      ring1.setAttribute("transform", `rotate(${(-24 + sec * 28).toFixed(1)})`);
+    }
+    if (ring2) {
+      const ry2 = 6 + Math.abs(Math.cos(sec * 0.95)) * 12;
+      ring2.setAttribute("ry", ry2.toFixed(2));
+      ring2.setAttribute("transform", `rotate(${(34 - sec * 22).toFixed(1)})`);
+    }
+    if (ring3) {
+      const rx3 = 7 + Math.abs(Math.sin(sec * 1.35)) * 13;
+      ring3.setAttribute("rx", rx3.toFixed(2));
+      ring3.setAttribute("transform", `rotate(${(sec * 18).toFixed(1)})`);
+    }
+    if (cage) {
+      const tiltScaleX = (0.78 + 0.22 * Math.cos(sec * 1.3)).toFixed(3);
+      cage.setAttribute("transform", `rotate(${(sec * 16).toFixed(1)}) scale(${tiltScaleX}, 1)`);
+    }
+
+    const progressArc = document.getElementById("radar-progress-arc");
+    if (progressArc) {
+      const cx = (1 - t) * 35 + t * 230;
+      const cy = (1 - t) * 170 + t * 35;
+      progressArc.setAttribute("d", `M 35 170 Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)}`);
+    }
+
+    if (!lastTelemetryUpdateTs || now - lastTelemetryUpdateTs >= 1000) {
+      lastTelemetryUpdateTs = now;
+      renderRadarTelemetry(t);
+    }
+
+    radarRafId = requestAnimationFrame(updateLiveRadarFrame);
+  }
+
   function startRadarLoop() {
-    if (radarTickId) return;
-    updateLiveRadarFrame();
-    radarTickId = setInterval(updateLiveRadarFrame, 1000);
+    renderRadarTelemetry(APP_STATE.radarProgress / 100);
+    if (radarRafId) return;
+    lastRadarFrameTs = null;
+    radarRafId = requestAnimationFrame(updateLiveRadarFrame);
   }
 
   // ================= VIEW 5 (SCREEN 15): YOUR BAG / BAGTRACK SCAN SIMULATOR =================
@@ -1325,6 +1446,22 @@
       btn.className = active
         ? "py-2 rounded-xl text-xs font-bold bg-surface-elevated shadow-sm text-text-primary transition-all"
         : "py-2 rounded-xl text-xs font-semibold text-text-secondary hover:text-text-primary transition-all";
+    });
+
+    const zoneGate = document.getElementById("schiphol-zone-gate");
+    const zoneSec = document.getElementById("schiphol-zone-security");
+    const zonePier = document.getElementById("schiphol-zone-pier");
+    const highlightMap = {
+      gate: [zoneGate, zonePier],
+      security: [zoneSec],
+      amenities: [zonePier]
+    };
+    const activeZones = highlightMap[tabKey] || [];
+    [zoneGate, zoneSec, zonePier].forEach((zoneEl) => {
+      if (!zoneEl) return;
+      const on = activeZones.includes(zoneEl);
+      zoneEl.classList.toggle("is-highlighted", on);
+      zoneEl.style.opacity = on ? "1" : "0.62";
     });
 
     const container = document.getElementById("airport-tab-content");

@@ -11,10 +11,19 @@
   const STORAGE_KEYS = {
     ACCOUNTS: "aerolink_accounts_v2",
     SESSION: "aerolink_session_v2",
+    ADMIN_SESSION: "aerolink_admin_session_v2",
     BAGS: "aerolink_bags_v2",
     INCIDENTS: "aerolink_incidents_v2",
     AUDIT: "aerolink_audit_v2"
   };
+
+  const PATH_NORM = (window.location.pathname || "").replace(/\/+$/, "").toLowerCase();
+  const IS_ADMIN_PAGE =
+    document.body?.dataset?.portalMode === "admin" ||
+    PATH_NORM === "/admin" ||
+    PATH_NORM.endsWith("/admin") ||
+    PATH_NORM.endsWith("/admin.html");
+  const ACTIVE_SESSION_KEY = IS_ADMIN_PAGE ? STORAGE_KEYS.ADMIN_SESSION : STORAGE_KEYS.SESSION;
 
   // Pure-JS SHA-256 so password hashing works identically across HTTPS, HTTP localhost, and file://
   function sha256(ascii) {
@@ -400,14 +409,21 @@
     saveJson(STORAGE_KEYS.AUDIT, logs);
   }
 
+  function isRoleAllowedOnPage(role) {
+    if (IS_ADMIN_PAGE) return role === "admin" || role === "security";
+    return role === "user";
+  }
+
   function getStoredSession() {
     try {
-      const rawSession = sessionStorage.getItem(STORAGE_KEYS.SESSION) || localStorage.getItem(STORAGE_KEYS.SESSION);
+      const rawSession = sessionStorage.getItem(ACTIVE_SESSION_KEY) || localStorage.getItem(ACTIVE_SESSION_KEY);
       if (!rawSession) return null;
       const parsed = JSON.parse(rawSession);
       if (!parsed || !parsed.accountId) return null;
       const accounts = getAccounts();
-      return accounts.find((acc) => acc.id === parsed.accountId && acc.status === "ACTIVE") || null;
+      const acc = accounts.find((a) => a.id === parsed.accountId && a.status === "ACTIVE") || null;
+      if (!acc || !isRoleAllowedOnPage(acc.role)) return null;
+      return acc;
     } catch (_) {
       return null;
     }
@@ -419,17 +435,17 @@
       role: account.role,
       loggedInAt: new Date().toISOString()
     });
-    sessionStorage.setItem(STORAGE_KEYS.SESSION, payload);
+    sessionStorage.setItem(ACTIVE_SESSION_KEY, payload);
     if (remember) {
-      localStorage.setItem(STORAGE_KEYS.SESSION, payload);
+      localStorage.setItem(ACTIVE_SESSION_KEY, payload);
     } else {
-      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
     }
   }
 
   function clearSession() {
-    sessionStorage.removeItem(STORAGE_KEYS.SESSION);
-    localStorage.removeItem(STORAGE_KEYS.SESSION);
+    sessionStorage.removeItem(ACTIVE_SESSION_KEY);
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
   }
 
   // Role Navigation Profiles
@@ -454,14 +470,7 @@
       label: "SECURITY · OPS",
       badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/40",
       dotClass: "bg-amber-500",
-      navItems: [
-        { view: "security", label: "Security Hub" },
-        { view: "trips", label: "Trips" },
-        { view: "track", label: "Track" },
-        { view: "bags", label: "Bags" },
-        { view: "airport", label: "Airport" },
-        { view: "experience", label: "Flight 3D" }
-      ],
+      navItems: [{ view: "security", label: "Security Hub" }],
       defaultView: "security"
     },
     admin: {
@@ -470,13 +479,7 @@
       dotClass: "bg-primary",
       navItems: [
         { view: "admin", label: "Admin Hub" },
-        { view: "security", label: "Security" },
-        { view: "trips", label: "Trips" },
-        { view: "book", label: "Book" },
-        { view: "track", label: "Track" },
-        { view: "bags", label: "Bags" },
-        { view: "experience", label: "Flight 3D" },
-        { view: "me", label: "Me" }
+        { view: "security", label: "Security Control" }
       ],
       defaultView: "admin"
     }
@@ -676,14 +679,24 @@
 
   function renderHeaderIdentity(account) {
     if (!account) {
-      if (mainNav) mainNav.classList.remove("md:flex");
+      if (mainNav) {
+        mainNav.classList.remove("md:flex", "flex");
+        mainNav.classList.add("hidden");
+      }
       setDisplayClass(authUserCluster, false, "flex");
       setDisplayClass(guestAuthPill, true, "inline-flex");
       return;
     }
 
     const cfg = ROLE_CONFIG[account.role] || ROLE_CONFIG.user;
-    if (mainNav) mainNav.classList.add("md:flex");
+    if (mainNav) {
+      if (IS_ADMIN_PAGE) {
+        mainNav.classList.remove("hidden");
+        mainNav.classList.add("flex");
+      } else {
+        mainNav.classList.add("md:flex");
+      }
+    }
     setDisplayClass(authUserCluster, true, "flex");
     setDisplayClass(guestAuthPill, false, "inline-flex");
 
@@ -884,7 +897,21 @@
 
       if (!account) {
         appendAudit(identifier.toUpperCase(), "guest", "LOGIN_FAILED", `Unknown account: ${identifier}`);
-        showLoginError("No account found. Try sophia.w@mail.com or create an account.");
+        showLoginError(
+          IS_ADMIN_PAGE
+            ? "Invalid operator credentials. Check your Operator ID and Password."
+            : "No account found. Try sophia.w@mail.com or create an account."
+        );
+        return;
+      }
+
+      if (!isRoleAllowedOnPage(account.role)) {
+        appendAudit(account.id, account.role, "PORTAL_BOUNDARY", `Attempted ${account.role} login on ${IS_ADMIN_PAGE ? "/admin" : "/"}`);
+        showLoginError(
+          IS_ADMIN_PAGE
+            ? "Restricted to Admin & Security operators. Use / for passenger access."
+            : "Admin & Security consoles are separated from the public portal. Open /admin to sign in."
+        );
         return;
       }
 
@@ -1253,6 +1280,47 @@
     renderHeaderIdentity(currentAccount);
   };
   window.aerolinkGetBags = getBags;
+
+  // Fallback modal & toast for standalone /admin portal (when aerolink-app.js is not loaded)
+  if (typeof window.aerolinkOpenModal !== "function") {
+    const backdrop = document.getElementById("aero-modal-backdrop");
+    const titleEl = document.getElementById("aero-modal-title");
+    const bodyEl = document.getElementById("aero-modal-body");
+    const closeBtn = document.getElementById("aero-modal-close");
+    window.aerolinkCloseModal = () => {
+      if (!backdrop) return;
+      backdrop.classList.add("hidden");
+      backdrop.classList.remove("flex");
+    };
+    window.aerolinkOpenModal = (title, htmlContent) => {
+      if (!backdrop || !titleEl || !bodyEl) return;
+      titleEl.textContent = title;
+      bodyEl.innerHTML = htmlContent;
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("flex");
+    };
+    closeBtn?.addEventListener("click", window.aerolinkCloseModal);
+    backdrop?.addEventListener("click", (e) => {
+      if (e.target === backdrop) window.aerolinkCloseModal();
+    });
+  }
+
+  if (typeof window.aerolinkToast !== "function") {
+    const toastEl = document.getElementById("aero-toast");
+    const toastText = document.getElementById("aero-toast-text");
+    let toastTimer = null;
+    window.aerolinkToast = (msg) => {
+      if (!toastEl || !toastText) return;
+      toastText.textContent = msg;
+      toastEl.classList.remove("hidden");
+      toastEl.classList.add("flex");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add("hidden");
+        toastEl.classList.remove("flex");
+      }, 3200);
+    };
+  }
 
   // Boot
   getAccounts();

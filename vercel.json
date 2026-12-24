@@ -2,6 +2,16 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/admin/",
+      "destination": "/admin.html"
+    }
+  ],
   "headers": [
     {
       "source": "/frames/(.*)",
@@ -22,7 +32,7 @@
       ]
     },
     {
-      "source": "/",
+      "source": "/(|admin|admin\\.html|index\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
