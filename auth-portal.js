@@ -470,7 +470,14 @@
       label: "SECURITY · OPS",
       badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/40",
       dotClass: "bg-amber-500",
-      navItems: [{ view: "security", label: "Security Hub" }],
+      navItems: [
+        { view: "security", label: "Security Hub" },
+        { view: "trips", label: "Trips" },
+        { view: "track", label: "Track" },
+        { view: "bags", label: "Bags" },
+        { view: "airport", label: "Airport" },
+        { view: "experience", label: "Flight 3D" }
+      ],
       defaultView: "security"
     },
     admin: {
@@ -479,7 +486,13 @@
       dotClass: "bg-primary",
       navItems: [
         { view: "admin", label: "Admin Hub" },
-        { view: "security", label: "Security Control" }
+        { view: "security", label: "Security" },
+        { view: "trips", label: "Trips" },
+        { view: "book", label: "Book" },
+        { view: "track", label: "Track" },
+        { view: "bags", label: "Bags" },
+        { view: "experience", label: "Flight 3D" },
+        { view: "me", label: "Me" }
       ],
       defaultView: "admin"
     }
@@ -690,12 +703,7 @@
 
     const cfg = ROLE_CONFIG[account.role] || ROLE_CONFIG.user;
     if (mainNav) {
-      if (IS_ADMIN_PAGE) {
-        mainNav.classList.remove("hidden");
-        mainNav.classList.add("flex");
-      } else {
-        mainNav.classList.add("md:flex");
-      }
+      mainNav.classList.add("md:flex");
     }
     setDisplayClass(authUserCluster, true, "flex");
     setDisplayClass(guestAuthPill, false, "inline-flex");
