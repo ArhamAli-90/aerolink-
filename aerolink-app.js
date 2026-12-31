@@ -8,111 +8,89 @@
 (function initAerolinkApp() {
   "use strict";
 
-  const DESTINATIONS = [
-    { code: "AMS", city: "Amsterdam", airport: "Schiphol", duration: "Hub", mins: 135, baseFare: 148 },
-    { code: "BCN", city: "Barcelona", airport: "El Prat", duration: "2h 15m", mins: 135, baseFare: 148 },
-    { code: "LIS", city: "Lisbon", airport: "Humberto Delgado", duration: "2h 55m", mins: 175, baseFare: 162 },
-    { code: "CDG", city: "Paris", airport: "Charles de Gaulle", duration: "1h 20m", mins: 80, baseFare: 112 },
-    { code: "FCO", city: "Rome", airport: "Fiumicino", duration: "2h 30m", mins: 150, baseFare: 154 },
-    { code: "JFK", city: "New York", airport: "John F. Kennedy", duration: "7h 55m", mins: 475, baseFare: 485 },
-    { code: "CPH", city: "Copenhagen", airport: "Kastrup", duration: "1h 25m", mins: 85, baseFare: 119 },
-    { code: "IST", city: "Istanbul", airport: "Istanbul Airport", duration: "3h 25m", mins: 205, baseFare: 184 },
-    { code: "MAD", city: "Madrid", airport: "Barajas", duration: "2h 40m", mins: 160, baseFare: 152 },
-    { code: "DUB", city: "Dublin", airport: "Dublin Airport", duration: "1h 40m", mins: 100, baseFare: 124 }
-  ];
+  // Rules for fares, flights, seats and trip status live in booking-core.js.
+  const core = window.aerolinkCore;
+  const DESTINATIONS = core.AIRPORTS;
+  const TODAY = core.todayIso();
+  const MIN_DATE = core.addDays(TODAY, 1);
+  const MAX_DATE = core.addDays(TODAY, 330);
+  const DEFAULT_DATE = core.addDays(TODAY, 14);
 
-  // Exact September 2026 calendar fares from Screen 7 (Tues Sep 1 .. Wed Sep 30)
-  const SEP_2026_FARES = [
-    186, 164, 152, 148, 178, 132,
-    126, 144, 158, 140, 148, 196, 204,
-    138, 146, 150, 166, 172, 188,
-    144, 131, 127, 139, 151, 163, 175,
-    142, 136, 148, 155
-  ];
-
-  const SEAT_TAKEN = new Set([
-    "6C", "6D", "7C", "7D", "8B", "8E", "9D", "9F",
-    "10C", "10D", "11C", "11D", "12C", "12D", "12E",
-    "13C", "13D", "14D", "14E", "15C", "15F", "16C", "16D",
-    "17C", "17F", "18C", "18D", "19C", "19D", "20C", "20E"
-  ]);
-
-  const APP_STATE = {
+  // The search in progress. Resets on refresh and on sign-out.
+  const SEARCH_DEFAULTS = {
     fromCode: "AMS",
     toCode: "BCN",
     pickerTarget: "to",
-    selectedDay: 11,
+    selectedDate: DEFAULT_DATE,
+    calMonth: DEFAULT_DATE.slice(0, 7),
     travellers: 1,
     cabin: "Eco",
     sortBy: "best",
     nonstopOnly: false,
     selectedFlight: null,
     selectedFareKey: "flex",
-    selectedSeats: ["12A"],
-    mealPref: "Vegetarian",
-    seatPref: "Aisle",
-    walletBalance: 64.0,
-    scanStepIndex: 2, // 0=Checked in, 1=Screened, 2=On board (default in screenshot), 3=At belt 4
-    upcomingTrips: [
-      {
-        id: "TRIP-907",
-        pnr: "AX-7L9P02",
-        fromCode: "LIS",
-        fromCity: "Lisbon",
-        toCode: "JFK",
-        toCity: "New York",
-        flightNo: "AX 907",
-        dateLabel: "Thu 10 Sep",
-        depTime: "09:15",
-        arrTime: "12:10",
-        gate: "B18",
-        seat: "14A",
-        fare: "Flex",
-        paid: "€485",
-        countdown: "12d"
-      },
-      {
-        id: "TRIP-908",
-        pnr: "AX-3M1Q84",
-        fromCode: "JFK",
-        fromCity: "New York",
-        toCode: "AMS",
-        toCity: "Amsterdam",
-        flightNo: "AX 908",
-        dateLabel: "Sun 20 Sep",
-        depTime: "18:50",
-        arrTime: "08:15",
-        gate: "T4-22",
-        seat: "09C",
-        fare: "Comfort+",
-        paid: "€620",
-        countdown: ""
-      }
-    ],
-    activePass: {
-      pnr: "AX-8F2K19",
-      fromCode: "AMS",
-      fromCity: "Amsterdam",
-      toCode: "BCN",
-      toCity: "Barcelona",
-      depTime: "07:20",
-      arrTime: "09:35",
-      boardingTime: "06:50",
-      gate: "D14",
-      seat: "12A",
-      zone: "2",
-      flightNum: "412",
-      fare: "Flex",
-      paid: "€213",
-      dateLabel: "Fri 11 Sep 2026"
-    },
-    radarProgress: 46,
-    notifications: [
-      { id: 1, title: "Gate D14 Assigned", detail: "AX 412 boarding begins at 06:50 (13 min walk).", time: "4m ago", type: "info" },
-      { id: 2, title: "Bag 0412 2481 Loaded", detail: "Loaded onto AX 412 hold 2 · heading to belt 4.", time: "19m ago", type: "ok" },
-      { id: 3, title: "Price Drop Alert", detail: "Amsterdam → Lisbon fares dropped by €34 today.", time: "1h ago", type: "alert" }
-    ]
+    selectedSeats: []
   };
+  const APP_STATE = { ...SEARCH_DEFAULTS };
+
+  // ================= SAVED TRAVELLER DATA (KEPT ON THE SERVER) =================
+  function getAccount() {
+    return typeof window.aerolinkGetCurrentAccount === "function" ? window.aerolinkGetCurrentAccount() : null;
+  }
+
+  const NO_DATA = { trips: [], activeTripId: "", walletBalance: 0, seatPref: "Window", mealPref: "Standard", bags: [] };
+  const traveller = () => window.aerolinkGetTraveller?.() || NO_DATA;
+  const save = (path, body) => window.aerolinkSave(path, body);
+  const tripPath = (trip, action) => `/api/trips/${encodeURIComponent(trip.id)}/${action}`;
+
+  function sortedTrips() {
+    const now = Date.now();
+    return traveller().trips.slice().sort((a, b) => {
+      const pastA = a.arrAt <= now;
+      const pastB = b.arrAt <= now;
+      return pastA !== pastB ? (pastA ? 1 : -1) : pastA ? b.depAt - a.depAt : a.depAt - b.depAt;
+    });
+  }
+
+  // The trip every "my flight" screen shows: the one last opened, else the next to depart.
+  function activeTrip() {
+    const trips = sortedTrips();
+    return trips.find((t) => t.id === traveller().activeTripId) || trips[0] || null;
+  }
+
+  function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+
+  const seatList = (trip) => trip.seats.join(", ");
+  const arrivalLabel = (time, day) => `${time}${day ? ` +${day}` : ""}`;
+  const passengerName = () => getAccount()?.fullName || "Passenger";
+
+  // Seats already sold, per flight and date. Loaded from the server when a seat map opens.
+  const soldSeats = new Map();
+  const seatKey = (flightNo, date) => `${flightNo}|${date}`;
+
+  async function loadSeats(flightNo, date) {
+    try {
+      const { seats } = await window.aerolinkApi.post("/api/seats", { flightNo, date });
+      soldSeats.set(seatKey(flightNo, date), new Set(seats));
+      return true;
+    } catch (error) {
+      if (error.status !== 401) showToast(error.message);
+      return false;
+    }
+  }
+
+  function takenSeats(flightNo, date, exceptSeats = []) {
+    const taken = new Set(soldSeats.get(seatKey(flightNo, date)));
+    exceptSeats.forEach((seat) => taken.delete(seat));
+    return taken;
+  }
+
+  function getAirlineList() {
+    return typeof window.aerolinkGetAirlines === "function" ? window.aerolinkGetAirlines() : [];
+  }
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -123,28 +101,15 @@
       .replace(/'/g, "&#39;");
   }
 
-  function getAirport(code) {
-    return DESTINATIONS.find((d) => d.code === code) || DESTINATIONS[0];
+  const getAirport = core.airport;
+
+  function selectDate(iso) {
+    APP_STATE.selectedDate = iso < MIN_DATE ? MIN_DATE : iso > MAX_DATE ? MAX_DATE : iso;
+    APP_STATE.calMonth = APP_STATE.selectedDate.slice(0, 7);
   }
 
-  function formatDayLabel(day) {
-    // Sep 1 2026 is Tuesday
-    const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    const dow = weekdays[(1 + (day - 1)) % 7]; // 1->Tue(1), 7->Mon(0), 11->Fri(4)
-    return `${dow} ${day} Sep`;
-  }
-
-  function getCabinMultiplier() {
-    if (APP_STATE.cabin === "Prem") return 1.55;
-    if (APP_STATE.cabin === "Biz") return 2.65;
-    return 1;
-  }
-
-  function getScaledDayFare(day) {
-    const raw = SEP_2026_FARES[Math.max(0, Math.min(29, day - 1))] || 148;
-    const toApt = getAirport(APP_STATE.toCode);
-    const routeDelta = toApt.baseFare - 148;
-    return Math.max(89, Math.round((raw + routeDelta) * getCabinMultiplier()));
+  function getDateFare(iso, airlines = getAirlineList()) {
+    return core.dateFare(APP_STATE.fromCode, APP_STATE.toCode, iso, APP_STATE.cabin, airlines);
   }
 
   // ================= MODAL & TOAST SYSTEM =================
@@ -192,10 +157,42 @@
   window.aerolinkToast = showToast;
 
   // Notifications Drawer Modal
+  // Alerts come from the traveller's own trips.
+  function getNotifications() {
+    const now = Date.now();
+    return sortedTrips()
+      .filter((t) => t.arrAt > now)
+      .slice(0, 6)
+      .map((t) => {
+        const status = core.tripStatus(t, now);
+        return {
+          title: `${t.fromCity} to ${t.toCity}: ${status.label}`,
+          detail: `${t.flightNo} departs ${core.formatDate(t.date)} at ${t.depTime}. Gate ${t.gate} boards at ${t.boardingTime}.`,
+          time: status.key === "air" ? "Now" : `in ${core.countdown(t.depAt - now)}`,
+          urgent: status.key !== "confirmed"
+        };
+      });
+  }
+
+  function renderNotifBadges() {
+    const count = getNotifications().filter((n) => n.urgent).length;
+    ["header-notif-count", "trips-notif-badge"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = String(count);
+      el.style.display = count ? "" : "none";
+    });
+  }
+
   function openNotificationsModal() {
+    const list = getNotifications();
+    if (!list.length) {
+      openModal("Alerts", `<p class="text-sm text-text-secondary">Nothing yet. Alerts about your flights appear here after you book.</p>`);
+      return;
+    }
     const html = `
       <div class="space-y-3">
-        ${APP_STATE.notifications
+        ${list
           .map(
             (n) => `
           <div class="p-3.5 rounded-2xl bg-surface-container-lowest border border-border-hairline">
@@ -208,45 +205,240 @@
           )
           .join("")}
       </div>`;
-    openModal("Flight & Bag Alerts", html);
+    openModal("Alerts", html);
   }
 
   document.getElementById("header-notif-btn")?.addEventListener("click", openNotificationsModal);
   document.getElementById("trips-notif-btn")?.addEventListener("click", openNotificationsModal);
 
+  function describeSeatPosition(seatCode) {
+    const clean = String(seatCode || "").trim().toUpperCase();
+    const match = clean.match(/^(\d+)([A-F])$/);
+    if (!match) return `Seat ${clean}`;
+    const row = Number(match[1]);
+    const col = match[2];
+    const kind =
+      col === "A" || col === "F"
+        ? "Window"
+        : row <= 2 || col === "C" || col === "D"
+        ? "Aisle"
+        : "Middle";
+    const cabinLabel = row <= 2 ? "Business" : row === 11 || row === 12 ? "Extra Legroom" : "Economy";
+    return `Row ${row} · Seat ${col} (${kind} · ${cabinLabel})`;
+  }
+
+  // ================= YOUR TRIP PLAN =================
+  const icon = (name) => `<span class="material-symbols-outlined" aria-hidden="true">${name}</span>`;
+
+  function renderTripPlan() {
+    const box = document.getElementById("trip-plan");
+    if (!box) return;
+    const p = activeTrip();
+    if (!p) {
+      box.innerHTML = `
+        <section class="app-card ui-card plan-empty">
+          <h3>You have no trips yet</h3>
+          <p>Book a flight and this page becomes your trip plan. It tells you what to do, when, and why.</p>
+          <ol>
+            <li><b>1</b><span><strong>Book</strong>Choose a route, a fare and a seat.</span></li>
+            <li><b>2</b><span><strong>Follow the plan</strong>One step at a time, from bag drop to your gate.</span></li>
+            <li><b>3</b><span><strong>Fly</strong>Your boarding pass and bag are here too.</span></li>
+          </ol>
+          <button class="site-btn site-btn-primary" data-nav-view="book" type="button">Book a flight</button>
+        </section>`;
+      return;
+    }
+    const { next, steps } = core.tripPlan(p);
+    const now = Date.now();
+    const when = p.depAt > now ? `Leaves in ${core.countdown(p.depAt - now)}` : core.tripStatus(p, now).label;
+    const stepLabel = { done: "Done", now: "Do this now", later: "", missed: "Closed" };
+    box.innerHTML = `
+      <section class="app-card plan-card">
+        <header class="plan-route">
+          <div>
+            <h3>${escapeHtml(p.fromCity)} to ${escapeHtml(p.toCity)}</h3>
+            <p>${escapeHtml(core.formatDate(p.date))} at ${escapeHtml(p.depTime)}, ${escapeHtml(p.airline)} ${escapeHtml(p.flightNo)}</p>
+          </div>
+          <span>${escapeHtml(when)}</span>
+        </header>
+        <div class="plan-next">
+          <small>${next.early ? "Next" : "What to do now"}</small>
+          <strong>${escapeHtml(next.title)}</strong>
+          <p>${escapeHtml(next.text)}</p>
+          <button class="site-btn site-btn-light" data-nav-view="${escapeHtml(next.view)}" type="button">${escapeHtml(next.action)}</button>
+        </div>
+        <h4>Your trip, step by step</h4>
+        <ol class="plan-steps">
+          ${steps
+            .map(
+              (s, i) => `
+            <li class="is-${s.state}">
+              <button data-journey-action="${escapeHtml(s.view)}" type="button">
+                <span class="plan-mark">${s.state === "done" ? icon("check") : i + 1}</span>
+                <span class="plan-text"><strong>${escapeHtml(s.title)}</strong><small>${escapeHtml(s.text)}</small></span>
+                <span class="plan-state">${stepLabel[s.state]}</span>
+                ${icon("chevron_right")}
+              </button>
+            </li>`
+            )
+            .join("")}
+        </ol>
+      </section>`;
+  }
+
+  // Shown above every screen of a booked trip, so it is clear which trip it is and what else there is.
+  const TRIP_TABS = [["seats", "Seat"], ["bags", "Bag"], ["airport", "Gate"], ["pass", "Boarding pass"], ["track", "Flight"]];
+
+  function renderTripBar(view) {
+    const bar = document.getElementById("trip-bar");
+    if (!bar) return;
+    const p = activeTrip();
+    const show = Boolean(p) && TRIP_TABS.some(([key]) => key === view);
+    bar.classList.toggle("hidden", !show);
+    if (!show) return;
+    bar.innerHTML = `
+      <div class="trip-bar-top">
+        <button data-nav-view="trips" type="button">${icon("arrow_back")}Trip plan</button>
+        <p><strong>${escapeHtml(p.fromCity)} to ${escapeHtml(p.toCity)}</strong> <span>${escapeHtml(core.formatDate(p.date))} at ${escapeHtml(p.depTime)}</span></p>
+      </div>
+      <nav aria-label="This trip">
+        ${TRIP_TABS.map(([key, label]) => `<button ${key === view ? 'aria-current="page"' : ""} data-nav-view="${key}" type="button">${label}</button>`).join("")}
+      </nav>`;
+    bar.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+
+  function openTicket() {
+    const p = activeTrip();
+    if (!p) return;
+    const rows = [
+      ["Booking number", p.pnr],
+      ["Flight", `${p.airline} ${p.flightNo}, ${p.aircraft}`],
+      ["Departure", `${core.formatDate(p.date, true)} at ${p.depTime}, ${p.fromCity}`],
+      ["Arrival", `${arrivalLabel(p.arrTime, p.arrDay)}, ${p.toCity}`],
+      [p.seats.length > 1 ? "Seats" : "Seat", seatList(p)],
+      ["Bags", p.bagTag ? `Cabin bag and ${p.bagText}` : "Cabin bag only"],
+      ["Fare", p.fare],
+      ["Paid", `€${p.paid}`]
+    ];
+    openModal("Your ticket", `<dl class="ticket-rows">${rows.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join("")}</dl>`);
+  }
+
+  function renderSmartSearchResults(rawQuery) {
+    const resBox = document.getElementById("trips-smart-search-results");
+    if (!resBox) return;
+    const q = String(rawQuery || "").trim();
+    if (!q) {
+      resBox.classList.add("hidden");
+      resBox.innerHTML = "";
+      return;
+    }
+
+    const matches = typeof window.aerolinkFuzzySearch === "function" ? window.aerolinkFuzzySearch(q, "ALL", 10).filter((m) => m.category !== "BAGGAGE").slice(0, 6) : [];
+    resBox.classList.remove("hidden");
+
+    if (!matches.length) {
+      resBox.innerHTML = `<div class="p-3.5 text-xs text-text-secondary">Nothing found for "${escapeHtml(q)}". Try a city, an airline, "seat" or "bag".</div>`;
+      return;
+    }
+
+    const top = matches[0];
+    const correctedBanner =
+      !top.exact && top.didYouMean
+        ? `<div class="px-3.5 py-2 bg-primary/10 border-b border-border-hairline text-[11px] text-primary font-semibold flex items-center gap-1.5">
+             <span class="material-symbols-outlined text-sm">auto_fix_high</span>
+             <span>Did you mean <strong>${escapeHtml(top.didYouMean)}</strong>?</span>
+           </div>`
+        : "";
+
+    resBox.innerHTML =
+      correctedBanner +
+      matches
+        .map(
+          (m) => `
+        <button type="button" data-smart-view="${escapeHtml(m.actionView)}" data-smart-payload="${escapeHtml(m.actionPayload)}" data-smart-cat="${escapeHtml(m.category)}" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-container-low text-left border-b border-border-hairline last:border-b-0 transition-colors">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-text-primary truncate">${escapeHtml(m.title)}</span>
+            </div>
+            <div class="text-[11px] text-text-secondary truncate mt-0.5">${escapeHtml(m.subtitle)}</div>
+          </div>
+        </button>`
+        )
+        .join("");
+  }
+
+  document.getElementById("trips-smart-search-input")?.addEventListener("input", (e) => {
+    renderSmartSearchResults(e.target.value);
+  });
+
+  document.getElementById("trips-smart-search-results")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-smart-view]");
+    if (!btn) return;
+    const view = btn.getAttribute("data-smart-view");
+    const payload = btn.getAttribute("data-smart-payload") || "";
+    const cat = btn.getAttribute("data-smart-cat") || "";
+    const inputEl = document.getElementById("trips-smart-search-input");
+    if (inputEl) inputEl.value = "";
+    renderSmartSearchResults("");
+
+    if (cat === "DESTINATION" && payload) {
+      if (payload === APP_STATE.fromCode) {
+        APP_STATE.fromCode = APP_STATE.toCode;
+      }
+      APP_STATE.toCode = payload;
+      showBookStep("search");
+      if (typeof window.aerolinkSwitchView === "function") window.aerolinkSwitchView("book");
+      showToast(`Destination set to ${payload}`);
+      return;
+    }
+    if (view === "seat-map" || view === "seats") {
+      if (typeof window.aerolinkSwitchView === "function") window.aerolinkSwitchView("seats");
+      return;
+    }
+    if (view && typeof window.aerolinkSwitchView === "function") {
+      window.aerolinkSwitchView(view);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    const jBtn = e.target.closest("[data-journey-action]");
+    if (!jBtn) return;
+    const action = jBtn.getAttribute("data-journey-action");
+    if (action === "ticket") openTicket();
+    else window.aerolinkSwitchView(action);
+  });
+
   // ================= VIEW 1 (SCREEN 4): TRIPS HOME =================
   function renderTripsHome() {
     const acc = typeof window.aerolinkGetCurrentAccount === "function" ? window.aerolinkGetCurrentAccount() : null;
-    const firstName = acc ? acc.fullName.split(/\s+/)[0] : "Sophia";
-    const points = acc && typeof acc.points === "number" ? acc.points : 42180;
-    const pct = Math.min(100, Math.round((points / 50380) * 100));
-    const toPlatinum = Math.max(0, 50380 - points);
+    const firstName = passengerName().split(/\s+/)[0];
+    const points = Number(acc?.points) || 0;
+    const { pct, nextLabel } = tierProgress(acc);
 
     const greetingEl = document.getElementById("trips-greeting");
-    if (greetingEl) greetingEl.textContent = `Evening, ${firstName}`;
+    if (greetingEl) {
+      const hour = new Date().getHours();
+      greetingEl.textContent = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}, ${firstName}`;
+    }
+    setText("trips-date-label", core.formatDate(core.todayIso(), true));
+    renderNotifBadges();
+    renderTripPlan();
 
+    const now = Date.now();
+    const shown = activeTrip();
+    const trips = sortedTrips().filter((t) => t !== shown);
     const upcomingList = document.getElementById("trips-upcoming-list");
-    const countEl = document.getElementById("trips-upcoming-count");
-    if (countEl) countEl.textContent = `${APP_STATE.upcomingTrips.length} trips`;
+    const other = document.getElementById("trips-other");
+    if (other) other.style.display = trips.length ? "" : "none";
+    setText("trips-upcoming-count", trips.length ? "Tap one to see its plan" : "");
 
     if (upcomingList) {
-      upcomingList.innerHTML = APP_STATE.upcomingTrips
+      upcomingList.innerHTML = trips
         .map(
           (trip) => `
-        <button type="button" data-open-trip="${escapeHtml(trip.id)}" data-cursor-label="PASS" class="app-card app-card-interactive rounded-2xl p-4 flex items-center justify-between gap-3 text-left w-full">
-          <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-10 h-10 rounded-full bg-surface-container-lowest border border-border-hairline flex items-center justify-center text-text-secondary shrink-0">
-              <span class="material-symbols-outlined text-[18px]">flight</span>
-            </div>
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-text-primary truncate">${escapeHtml(trip.fromCity)} → ${escapeHtml(trip.toCity)}</div>
-              <div class="text-xs text-text-secondary truncate mt-0.5">${escapeHtml(trip.flightNo)} · ${escapeHtml(trip.dateLabel)} · ${escapeHtml(trip.depTime)}</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            ${trip.countdown ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">${escapeHtml(trip.countdown)}</span>` : ""}
-            <span class="material-symbols-outlined text-text-secondary text-lg">chevron_right</span>
-          </div>
+        <button class="app-card app-card-interactive trip-item" data-open-trip="${escapeHtml(trip.id)}" type="button">
+          <span><strong>${escapeHtml(trip.fromCity)} to ${escapeHtml(trip.toCity)}</strong><small>${escapeHtml(core.formatDate(trip.date))} at ${escapeHtml(trip.depTime)}</small></span>
+          <em class="${trip.arrAt <= now ? "is-past" : ""}">${escapeHtml(trip.depAt > now ? `in ${core.countdown(trip.depAt - now)}` : trip.arrAt <= now ? "Finished" : core.tripStatus(trip, now).label)}</em>
         </button>`
         )
         .join("");
@@ -256,10 +448,22 @@
     const nextEl = document.getElementById("trips-points-next");
     const barEl = document.getElementById("trips-points-bar");
     if (ptsEl) ptsEl.textContent = `${points.toLocaleString("en-US")} points`;
-    if (nextEl) nextEl.textContent = toPlatinum === 0 ? "Platinum unlocked!" : `${toPlatinum.toLocaleString("en-US")} to Platinum`;
+    if (nextEl) nextEl.textContent = nextLabel;
     if (barEl) barEl.style.width = `${pct}%`;
 
     renderPartnerFleetGalleries();
+  }
+
+  const TIERS = [["MEMBER", 0], ["GOLD", 10000], ["PLATINUM", 50000]];
+
+  function tierProgress(acc) {
+    const points = Number(acc?.points) || 0;
+    const idx = Math.max(0, TIERS.findIndex(([name]) => name === acc?.tier));
+    const next = TIERS[idx + 1];
+    if (!next) return { pct: 100, nextLabel: "Top tier reached" };
+    const left = Math.max(0, next[1] - points);
+    const name = next[0][0] + next[0].slice(1).toLowerCase();
+    return { pct: Math.min(100, Math.round((points / next[1]) * 100)), nextLabel: `${left.toLocaleString("en-US")} to ${name}` };
   }
 
   function safeFleetImg(src) {
@@ -274,25 +478,6 @@
     if (typeof window.aerolinkGetAirlines !== "function") return;
     const activeAirlines = window.aerolinkGetAirlines().filter((a) => a && a.status === "ACTIVE");
 
-    const tripsGrid = document.getElementById("trips-partner-fleet");
-    if (tripsGrid && activeAirlines.length) {
-      tripsGrid.innerHTML = activeAirlines
-        .map(
-          (air) => `
-          <button class="app-card app-card-interactive rounded-2xl overflow-hidden text-left group" data-nav-view="book" type="button">
-            <div class="aspect-[16/10] overflow-hidden relative">
-              <img alt="${escapeHtml(air.name)} ${escapeHtml(air.aircraft)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='images/airlines/emirates-a380.jpg'" src="${escapeHtml(safeFleetImg(air.imageSrc))}" />
-              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full ${escapeHtml(air.badgeBg || "bg-[#246bfd]/90")} text-white text-[10px] font-bold">${escapeHtml(air.badgeLabel)}</span>
-            </div>
-            <div class="p-3.5">
-              <div class="text-sm font-bold text-text-primary truncate">${escapeHtml(air.name)}</div>
-              <div class="text-xs text-text-secondary truncate mt-0.5">${escapeHtml(air.aircraft)} · ${escapeHtml(air.detail)}</div>
-            </div>
-          </button>`
-        )
-        .join("");
-    }
-
     const expGrid = document.getElementById("experience-fleet-grid");
     if (expGrid && activeAirlines.length) {
       expGrid.innerHTML = activeAirlines
@@ -300,7 +485,7 @@
           (air) => `
           <div class="app-card rounded-3xl overflow-hidden group reveal-on-scroll is-revealed">
             <div class="relative aspect-[16/10] overflow-hidden">
-              <img alt="${escapeHtml(air.name)} ${escapeHtml(air.aircraft)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" onerror="this.src='images/airlines/emirates-a380.jpg'" src="${escapeHtml(safeFleetImg(air.imageSrc))}" />
+              <img alt="${escapeHtml(air.name)} ${escapeHtml(air.aircraft)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" data-plane-img src="${escapeHtml(safeFleetImg(air.imageSrc))}" />
               <div class="absolute inset-0 bg-gradient-to-t from-[#050811]/85 via-transparent"></div>
               <div class="absolute bottom-3.5 left-3.5 right-3.5 p-3 rounded-xl hud-glass flex items-center justify-between gap-2">
                 <span class="font-telemetry-mono text-xs font-bold truncate">${escapeHtml(air.badgeLabel)} · ${escapeHtml(air.aircraft)}</span>
@@ -313,35 +498,13 @@
     }
   }
 
-  document.getElementById("trips-live-flight-card")?.addEventListener("click", () => {
-    if (typeof window.aerolinkSwitchView === "function") window.aerolinkSwitchView("track");
-  });
-
-  document.getElementById("trips-upcoming-list")?.addEventListener("click", (e) => {
+  document.getElementById("trips-upcoming-list")?.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-open-trip]");
     if (!btn) return;
     const id = btn.getAttribute("data-open-trip");
-    const trip = APP_STATE.upcomingTrips.find((t) => t.id === id);
-    if (!trip) return;
-    APP_STATE.activePass = {
-      pnr: trip.pnr,
-      fromCode: trip.fromCode,
-      fromCity: trip.fromCity,
-      toCode: trip.toCode,
-      toCity: trip.toCity,
-      depTime: trip.depTime,
-      arrTime: trip.arrTime,
-      boardingTime: "08:45",
-      gate: trip.gate,
-      seat: trip.seat,
-      zone: "2",
-      flightNum: trip.flightNo.replace(/\D+/g, "") || "907",
-      fare: trip.fare,
-      paid: trip.paid,
-      dateLabel: trip.dateLabel
-    };
-    renderBoardingPass();
-    if (typeof window.aerolinkSwitchView === "function") window.aerolinkSwitchView("pass");
+    if (!(await save(tripPath({ id }, "open")))) return;
+    renderTripsHome();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   // ================= VIEW 2 (SCREENS 5-12): MULTI-STEP BOOKING ENGINE =================
@@ -353,12 +516,23 @@
       target.classList.add("view-enter");
     }
 
+    const progress = { search: 0, destinations: 0, dates: 0, results: 1, fare: 2, seat: 3, pay: 4 }[stepKey];
+    const bar = document.getElementById("book-progress");
+    if (bar) {
+      bar.classList.toggle("hidden", progress === undefined);
+      [...bar.children].forEach((li, i) => {
+        li.className = i < progress ? "is-done" : i === progress ? "is-now" : "";
+        if (i === progress) li.setAttribute("aria-current", "step");
+        else li.removeAttribute("aria-current");
+      });
+    }
+
     if (stepKey === "search") renderSearchStep();
     if (stepKey === "destinations") renderDestinationsStep();
     if (stepKey === "dates") renderDatesStep();
     if (stepKey === "results") renderResultsStep();
     if (stepKey === "fare") renderFareStep();
-    if (stepKey === "seat") renderSeatStep();
+    if (stepKey === "seat") openSeatStep();
     if (stepKey === "pay") renderPayStep();
   }
 
@@ -436,10 +610,14 @@
     const arcDur = document.getElementById("book-arc-dur");
     if (arcFrom) arcFrom.textContent = fromApt.code;
     if (arcTo) arcTo.textContent = toApt.code;
-    if (arcDur) arcDur.textContent = `${toApt.duration === "Hub" ? fromApt.duration : toApt.duration} · DIRECT`;
+    if (arcDur) arcDur.textContent = `${core.durationLabel(APP_STATE.fromCode, APP_STATE.toCode)} · DIRECT`;
 
-    document.getElementById("book-date-display").textContent = `${formatDayLabel(APP_STATE.selectedDay)} 2026`;
-    document.getElementById("book-date-from-price").textContent = `from €${getScaledDayFare(APP_STATE.selectedDay)}`;
+    document.getElementById("book-date-display").textContent = core.formatDate(APP_STATE.selectedDate, true);
+    document.getElementById("book-date-from-price").textContent = `from €${getDateFare(APP_STATE.selectedDate)}`;
+    document.querySelectorAll("[data-alert-price]").forEach((el) => {
+      const [from, to] = el.getAttribute("data-alert-price").split("-");
+      el.textContent = `€${core.dateFare(from, to, APP_STATE.selectedDate, "Eco", getAirlineList())}`;
+    });
     document.getElementById("book-travellers-label").textContent = `${APP_STATE.travellers} ${APP_STATE.travellers === 1 ? "adult" : "adults"}`;
 
     document.querySelectorAll("#book-cabin-pills button").forEach((btn) => {
@@ -506,7 +684,12 @@
     if (step) showBookStep(step);
   });
 
-  // Screen 6: Destinations Picker
+  // Screen 6: Destinations Picker (with Fuzzy Search DB fallback for misspelled cities)
+  function durationFrom(code) {
+    const other = APP_STATE.pickerTarget === "from" ? APP_STATE.toCode : APP_STATE.fromCode;
+    return code === other ? "" : core.durationLabel(other, code);
+  }
+
   function renderDestinationsStep(filterQuery = "") {
     const titleEl = document.getElementById("dest-picker-title");
     if (titleEl) titleEl.textContent = APP_STATE.pickerTarget === "from" ? "Flying from" : "Flying to";
@@ -514,7 +697,7 @@
     const listEl = document.getElementById("dest-list-container");
     if (!listEl) return;
     const q = filterQuery.trim().toLowerCase();
-    const filtered = DESTINATIONS.filter(
+    let filtered = DESTINATIONS.filter(
       (d) =>
         !q ||
         d.code.toLowerCase().includes(q) ||
@@ -522,10 +705,26 @@
         d.airport.toLowerCase().includes(q)
     );
 
+    let fuzzyBanner = "";
+    if (q && filtered.length === 0 && typeof window.aerolinkFuzzySearch === "function") {
+      const fuzzyHits = window.aerolinkFuzzySearch(filterQuery, "DESTINATION", 6);
+      const matchedCodes = fuzzyHits.map((h) => h.actionPayload).filter(Boolean);
+      filtered = matchedCodes
+        .map((code) => DESTINATIONS.find((d) => d.code === code))
+        .filter(Boolean);
+      if (filtered.length > 0) {
+        fuzzyBanner = `<div class="px-4 py-2.5 bg-primary/10 border-b border-border-hairline text-[11px] font-semibold text-primary flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">auto_fix_high</span>
+          <span>Closest destination match for "${escapeHtml(filterQuery)}": <strong>${escapeHtml(filtered[0].city)} (${escapeHtml(filtered[0].code)})</strong></span>
+        </div>`;
+      }
+    }
+
     listEl.innerHTML =
       filtered.length === 0
         ? `<div class="p-6 text-center text-xs text-text-secondary">No destinations match "${escapeHtml(filterQuery)}".</div>`
-        : filtered
+        : fuzzyBanner +
+          filtered
             .map(
               (d) => `
           <button type="button" data-select-airport="${escapeHtml(d.code)}" data-cursor-label="SELECT" class="w-full p-4 flex items-center justify-between gap-4 hover:bg-surface-container-low transition-colors text-left">
@@ -536,7 +735,7 @@
                 <div class="text-xs text-text-secondary">${escapeHtml(d.airport)}</div>
               </div>
             </div>
-            <span class="text-xs font-medium text-text-secondary">${escapeHtml(d.duration)}</span>
+            <span class="text-xs font-medium text-text-secondary">${escapeHtml(durationFrom(d.code))}</span>
           </button>`
             )
             .join("");
@@ -565,70 +764,92 @@
 
   // Screen 7: Pick a Date + Interactive Drag-to-Compare Fare Bars
   function renderDatesStep() {
-    const subtitle = document.getElementById("dates-route-subtitle");
-    if (subtitle) subtitle.textContent = `${APP_STATE.fromCode} → ${APP_STATE.toCode} · September 2026`;
+    const month = APP_STATE.calMonth;
+    const airlines = getAirlineList();
+    const days = core.monthDays(month).map((iso) => ({
+      iso,
+      num: Number(iso.slice(8)),
+      open: iso >= MIN_DATE && iso <= MAX_DATE,
+      fare: getDateFare(iso, airlines)
+    }));
+    const open = days.filter((d) => d.open);
+    const cheapest = open.reduce((a, b) => (b.fare < a.fare ? b : a), open[0]);
 
-    const grid = document.getElementById("calendar-days-grid");
-    if (grid) {
-      // Sep 1 2026 is Tuesday -> 1 leading empty cell (Mon)
-      let cells = `<div></div>`;
-      for (let day = 1; day <= 30; day++) {
-        const fare = getScaledDayFare(day);
-        const isSelected = day === APP_STATE.selectedDay;
-        const isCheapest = day === 7;
+    setText("dates-route-subtitle", `${APP_STATE.fromCode} → ${APP_STATE.toCode} · ${core.monthLabel(month)}`);
+    setText("cal-title", core.monthLabel(month));
+    document.getElementById("cal-prev").disabled = month <= MIN_DATE.slice(0, 7);
+    document.getElementById("cal-next").disabled = month >= MAX_DATE.slice(0, 7);
 
-        const cls = isSelected
-          ? "bg-[#246bfd] text-white shadow-md scale-[1.03]"
-          : isCheapest
-          ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
-          : "hover:bg-surface-container-low text-text-primary";
-
-        const subCls = isSelected ? "text-blue-100" : isCheapest ? "text-emerald-600 dark:text-emerald-400" : "text-text-secondary";
-        cells += `
-          <button type="button" data-cal-day="${day}" class="rounded-xl py-2 px-1 flex flex-col items-center justify-center transition-all ${cls}">
-            <span class="text-xs sm:text-sm font-bold">${day}</span>
-            <span class="text-[10px] ${subCls}">€${fare}</span>
-          </button>`;
-      }
-      grid.innerHTML = cells;
-    }
-
-    const barsContainer = document.getElementById("fare-bars-container");
-    if (barsContainer) {
-      const fares = Array.from({ length: 30 }, (_, idx) => getScaledDayFare(idx + 1));
-      const maxFare = Math.max(...fares);
-      barsContainer.innerHTML = fares
-        .map((fare, idx) => {
-          const day = idx + 1;
-          const pct = Math.max(20, Math.round((fare / maxFare) * 100));
-          const isSelected = day === APP_STATE.selectedDay;
-          const isCheapest = day === 7;
-          const barColor = isSelected
-            ? "bg-[#246bfd]"
+    document.getElementById("calendar-days-grid").innerHTML =
+      "<div></div>".repeat(core.leadingBlanks(month)) +
+      days
+        .map((d) => {
+          const isSelected = d.iso === APP_STATE.selectedDate;
+          const isCheapest = d === cheapest;
+          const cls = isSelected
+            ? "bg-[#246bfd] text-white shadow-md scale-[1.03]"
             : isCheapest
-            ? "bg-emerald-500"
-            : "bg-slate-300 dark:bg-slate-700 hover:bg-primary/50";
+            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+            : "hover:bg-surface-container-low text-text-primary";
+          const subCls = isSelected ? "text-blue-100" : isCheapest ? "text-emerald-600 dark:text-emerald-400" : "text-text-secondary";
           return `
-            <div data-bar-day="${day}" style="height: ${pct}%; animation-delay: ${idx * 14}ms;" class="fare-chart-bar flex-1 rounded-t-md transition-colors ${barColor}" title="${formatDayLabel(day)} · €${fare}"></div>`;
+          <button type="button" data-cal-date="${d.iso}" aria-label="${core.formatDate(d.iso, true)}, from €${d.fare}" aria-pressed="${isSelected}" ${d.open ? "" : "disabled"} class="rounded-xl py-2 px-1 flex flex-col items-center justify-center transition-all ${cls}">
+            <span class="text-xs sm:text-sm font-bold">${d.num}</span>
+            <span class="text-[10px] ${subCls}">${d.open ? `€${d.fare}` : "–"}</span>
+          </button>`;
         })
         .join("");
-    }
 
-    const activeFare = getScaledDayFare(APP_STATE.selectedDay);
-    const activeLabel = formatDayLabel(APP_STATE.selectedDay);
-    document.getElementById("fare-chart-price").textContent = `€${activeFare}`;
-    document.getElementById("fare-chart-date").textContent = activeLabel;
-    document.getElementById("dates-confirm-label").textContent = `Show ${activeLabel} flights`;
+    const maxFare = Math.max(...open.map((d) => d.fare));
+    document.getElementById("fare-bars-container").innerHTML = days
+      .map((d, idx) => {
+        const color = !d.open
+          ? "bg-slate-300 dark:bg-slate-700 opacity-30"
+          : d.iso === APP_STATE.selectedDate
+          ? "bg-[#246bfd]"
+          : d === cheapest
+          ? "bg-emerald-500"
+          : "bg-slate-300 dark:bg-slate-700 hover:bg-primary/50";
+        const height = d.open ? Math.max(20, Math.round((d.fare / maxFare) * 100)) : 12;
+        return `<div style="height: ${height}%; animation-delay: ${idx * 3}ms;" class="fare-chart-bar flex-1 rounded-t-md transition-colors ${color}" title="${core.formatDate(d.iso)}${d.open ? ` · €${d.fare}` : ""}"></div>`;
+      })
+      .join("");
+    const shortMonth = core.monthLabel(month).slice(0, 3);
+    setText("fare-axis-start", `1 ${shortMonth}`);
+    setText("fare-axis-mid", `15 ${shortMonth}`);
+    setText("fare-axis-end", `${days.length} ${shortMonth}`);
+
+    const label = core.formatDate(APP_STATE.selectedDate);
+    const fare = getDateFare(APP_STATE.selectedDate, airlines);
+    setText("fare-chart-price", `€${fare}`);
+    setText("fare-chart-date", label);
+    setText("dates-confirm-label", `Show ${label} flights`);
+    const tip = document.getElementById("cheapest-day-tip");
+    if (tip && cheapest) tip.dataset.date = cheapest.iso;
+    if (cheapest) {
+      const saving = fare - cheapest.fare;
+      setText(
+        "cheapest-day-text",
+        `Cheapest day in ${core.monthLabel(month).split(" ")[0]} is ${core.formatDate(cheapest.iso)} at €${cheapest.fare}.${saving > 0 ? ` You save €${saving}.` : ""}`
+      );
+    }
   }
 
+  function showMonth(step) {
+    APP_STATE.calMonth = core.addMonths(APP_STATE.calMonth, step);
+    renderDatesStep();
+  }
+  document.getElementById("cal-prev")?.addEventListener("click", () => showMonth(-1));
+  document.getElementById("cal-next")?.addEventListener("click", () => showMonth(1));
+
   document.getElementById("calendar-days-grid")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-cal-day]");
-    if (!btn) return;
-    APP_STATE.selectedDay = Number(btn.getAttribute("data-cal-day")) || 11;
+    const btn = e.target.closest("[data-cal-date]");
+    if (!btn || btn.disabled) return;
+    selectDate(btn.getAttribute("data-cal-date"));
     renderDatesStep();
   });
 
-  // Drag / Click / Hover scrub on Fare Bar Chart
+  // Drag or click across the fare bars to pick a day
   (function bindFareBarScrub() {
     const container = document.getElementById("fare-bars-container");
     if (!container) return;
@@ -637,9 +858,10 @@
     function pickFromEvent(clientX) {
       const rect = container.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(0.999, (clientX - rect.left) / rect.width));
-      const day = Math.floor(ratio * 30) + 1;
-      if (day !== APP_STATE.selectedDay) {
-        APP_STATE.selectedDay = day;
+      const days = core.monthDays(APP_STATE.calMonth);
+      const iso = days[Math.floor(ratio * days.length)];
+      if (iso !== APP_STATE.selectedDate && iso >= MIN_DATE && iso <= MAX_DATE) {
+        selectDate(iso);
         renderDatesStep();
       }
     }
@@ -656,154 +878,27 @@
     container.addEventListener("pointercancel", () => { dragging = false; });
   })();
 
-  document.getElementById("cheapest-day-tip")?.addEventListener("click", () => {
-    APP_STATE.selectedDay = 7;
+  document.getElementById("cheapest-day-tip")?.addEventListener("click", (e) => {
+    if (e.currentTarget.dataset.date) selectDate(e.currentTarget.dataset.date);
     renderDatesStep();
   });
   document.getElementById("dates-confirm-btn")?.addEventListener("click", () => showBookStep("results"));
 
   // Screen 8: Flight Results
   function getFlightsForSelection() {
-    const base = getScaledDayFare(APP_STATE.selectedDay);
-    const ratio = base / 148;
-    const scale = (price) => Math.round(price * ratio);
-
-    const baseFlights = [
-      {
-        id: "AX412",
-        flightNo: "AX 412",
-        airline: "KLM · AEROLINK",
-        imageSrc: "images/airlines/klm-jet.jpg",
-        aircraft: "A320neo",
-        dep: "07:20",
-        arr: "09:35",
-        duration: "2h 15m",
-        durationMins: 135,
-        stops: "Nonstop",
-        nonstop: true,
-        badge: "Best value",
-        badgeTone: "bg-blue-500/15 text-primary",
-        status: "On time",
-        statusTone: "text-emerald-600 dark:text-emerald-400",
-        scarcity: "Only 6 left",
-        price: scale(148),
-        score: 1
-      },
-      {
-        id: "AX118",
-        flightNo: "AX 118",
-        airline: "Emirates",
-        imageSrc: "images/airlines/emirates-a380.jpg",
-        aircraft: "A380-800",
-        dep: "10:05",
-        arr: "12:20",
-        duration: "2h 15m",
-        durationMins: 135,
-        stops: "Nonstop",
-        nonstop: true,
-        badge: "",
-        badgeTone: "",
-        status: "On time",
-        statusTone: "text-emerald-600 dark:text-emerald-400",
-        scarcity: "",
-        price: scale(176),
-        score: 2
-      },
-      {
-        id: "AX660",
-        flightNo: "AX 660",
-        airline: "Qatar Airways",
-        imageSrc: "images/airlines/qatar-a350.jpg",
-        aircraft: "A350-1000",
-        dep: "13:40",
-        arr: "17:55",
-        duration: "4h 15m",
-        durationMins: 255,
-        stops: "1 stop · CDG",
-        nonstop: false,
-        badge: "Lowest fare",
-        badgeTone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-        status: "On time",
-        statusTone: "text-emerald-600 dark:text-emerald-400",
-        scarcity: "",
-        price: scale(129),
-        score: 4
-      },
-      {
-        id: "AX226",
-        flightNo: "AX 226",
-        airline: "PIA · Pakistan Intl",
-        imageSrc: "images/airlines/pia-777.jpg",
-        aircraft: "Boeing 777",
-        dep: "17:15",
-        arr: "19:30",
-        duration: "2h 15m",
-        durationMins: 135,
-        stops: "Nonstop",
-        nonstop: true,
-        badge: "",
-        badgeTone: "",
-        status: "Delayed 20m",
-        statusTone: "text-amber-600 dark:text-amber-400",
-        scarcity: "Only 3 left",
-        price: scale(212),
-        score: 5
-      },
-      {
-        id: "AX884",
-        flightNo: "AX 884",
-        airline: "British Airways",
-        imageSrc: "images/airlines/ba-747.jpg",
-        aircraft: "Boeing 747",
-        dep: "21:50",
-        arr: "00:05",
-        duration: "2h 15m",
-        durationMins: 135,
-        stops: "Nonstop",
-        nonstop: true,
-        badge: "Red-eye",
-        badgeTone: "bg-surface-container-highest text-text-secondary",
-        status: "On time",
-        statusTone: "text-emerald-600 dark:text-emerald-400",
-        scarcity: "",
-        price: scale(118),
-        score: 3
-      }
-    ];
-
-    if (typeof window.aerolinkGetAirlines === "function") {
-      const customActive = window.aerolinkGetAirlines().filter((a) => a && a.status === "ACTIVE" && !a.isCore);
-      customActive.forEach((air, idx) => {
-        baseFlights.push({
-          id: air.id,
-          flightNo: air.flightNo || `${air.code} ${300 + idx}`,
-          airline: air.name,
-          imageSrc: safeFleetImg(air.imageSrc),
-          aircraft: air.aircraft,
-          dep: "15:20",
-          arr: "17:40",
-          duration: "2h 20m",
-          durationMins: 140,
-          stops: "Nonstop",
-          nonstop: true,
-          badge: "New Partner",
-          badgeTone: "bg-primary/15 text-primary",
-          status: "On time",
-          statusTone: "text-emerald-600 dark:text-emerald-400",
-          scarcity: "",
-          price: scale(Number(air.baseFare || 165)),
-          score: 2.5 + idx * 0.1
-        });
-      });
-    }
-
-    return baseFlights;
+    return core
+      .flights(APP_STATE.fromCode, APP_STATE.toCode, APP_STATE.selectedDate, APP_STATE.cabin, getAirlineList())
+      .map((f) => ({
+        ...f,
+        imageSrc: safeFleetImg(f.imageSrc),
+        badgeTone: f.badge === "Lowest fare" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-blue-500/15 text-primary"
+      }));
   }
 
   function renderResultsStep() {
     const cabinName = APP_STATE.cabin === "Prem" ? "Premium" : APP_STATE.cabin === "Biz" ? "Business" : "Economy";
     document.getElementById("results-route-title").textContent = `${APP_STATE.fromCode} → ${APP_STATE.toCode}`;
-    document.getElementById("results-route-subtitle").textContent = `${formatDayLabel(APP_STATE.selectedDay)} · ${APP_STATE.travellers} ${APP_STATE.travellers === 1 ? "traveller" : "travellers"} · ${cabinName}`;
+    document.getElementById("results-route-subtitle").textContent = `${core.formatDate(APP_STATE.selectedDate)} · ${APP_STATE.travellers} ${APP_STATE.travellers === 1 ? "traveller" : "travellers"} · ${cabinName}`;
 
     document.querySelectorAll("#results-sort-tabs button").forEach((btn) => {
       const active = btn.getAttribute("data-sort") === APP_STATE.sortBy;
@@ -821,6 +916,10 @@
 
     const container = document.getElementById("results-flights-list");
     if (!container) return;
+    if (!list.length) {
+      container.innerHTML = `<div class="trips-empty"><strong>No flights found</strong><p>Try another date, or show flights with a stop.</p></div>`;
+      return;
+    }
 
     container.innerHTML = list
       .map(
@@ -849,14 +948,13 @@
             <div class="text-[11px] text-text-secondary mt-1">${escapeHtml(f.stops)}</div>
           </div>
           <div class="col-span-3 text-right">
-            <div class="text-2xl font-extrabold text-text-primary">${escapeHtml(f.arr)}</div>
+            <div class="text-2xl font-extrabold text-text-primary">${escapeHtml(f.arr)}${f.arrDay ? `<sup class="text-[11px] font-semibold text-text-secondary">+${f.arrDay}</sup>` : ""}</div>
           </div>
         </div>
 
         <div class="flex items-end justify-between pt-3 border-t border-border-hairline">
           <div>
-            <div class="text-xs font-semibold ${f.statusTone}">${escapeHtml(f.status)}</div>
-            ${f.scarcity ? `<div class="text-[11px] font-semibold text-red-500 mt-0.5">${escapeHtml(f.scarcity)}</div>` : ""}
+            <div class="text-xs text-text-secondary">per person</div>
           </div>
           <div class="flex items-center gap-1 text-xl font-extrabold text-text-primary">
             <span>€${f.price}</span>
@@ -877,6 +975,7 @@
 
   document.getElementById("results-filter-nonstop")?.addEventListener("click", () => {
     APP_STATE.nonstopOnly = !APP_STATE.nonstopOnly;
+    document.getElementById("results-filter-nonstop").setAttribute("aria-pressed", String(APP_STATE.nonstopOnly));
     showToast(APP_STATE.nonstopOnly ? "Showing nonstop flights only" : "Showing all flights");
     renderResultsStep();
   });
@@ -886,76 +985,34 @@
     if (!btn) return;
     const id = btn.getAttribute("data-select-flight");
     APP_STATE.selectedFlight = getFlightsForSelection().find((f) => f.id === id) || getFlightsForSelection()[0];
+    const tiers = getFareTiers();
+    if (!tiers.some((t) => t.key === APP_STATE.selectedFareKey)) APP_STATE.selectedFareKey = tiers[0].key;
+    APP_STATE.selectedSeats = [];
     showBookStep("fare");
   });
 
   // Screen 9: Choose Your Fare
   function getFareTiers() {
-    const base = APP_STATE.selectedFlight ? APP_STATE.selectedFlight.price : 148;
-    return [
-      {
-        key: "light",
-        name: "Light",
-        price: base,
-        deltaLabel: `Base fare · 1,240 pts`,
-        refundable: "Non-refundable",
-        refundTone: "text-text-secondary",
-        bagText: "Cabin bag only",
-        perks: [
-          { icon: "luggage", text: "Cabin bag only" },
-          { icon: "airline_seat_recline_normal", text: "Seat at check-in" },
-          { icon: "autorenew", text: "No changes" }
-        ]
-      },
-      {
-        key: "flex",
-        name: "Flex",
-        tag: "Most picked",
-        price: base + 46,
-        deltaLabel: `+€46 · 1,860 pts`,
-        refundable: "Non-refundable",
-        refundTone: "text-text-secondary",
-        bagText: "1 × 23kg",
-        perks: [
-          { icon: "luggage", text: "1 checked bag 23kg" },
-          { icon: "airline_seat_recline_normal", text: "Free seat choice" },
-          { icon: "autorenew", text: "Free changes" }
-        ]
-      },
-      {
-        key: "comfort",
-        name: "Comfort+",
-        price: base + 120,
-        deltaLabel: `+€120 · 2,480 pts`,
-        refundable: "Refundable",
-        refundTone: "text-emerald-600 dark:text-emerald-400",
-        bagText: "2 × 23kg",
-        perks: [
-          { icon: "luggage", text: "2 checked bags 23kg" },
-          { icon: "airline_seat_legroom_extra", text: "Extra legroom" },
-          { icon: "autorenew", text: "Free changes" }
-        ]
-      },
-      {
-        key: "business",
-        name: "Business",
-        price: base + 364,
-        deltaLabel: `+€364 · 3,720 pts`,
-        refundable: "Refundable",
-        refundTone: "text-emerald-600 dark:text-emerald-400",
-        bagText: "2 × 32kg",
-        perks: [
-          { icon: "luggage", text: "2 bags 32kg" },
-          { icon: "airline_seat_flat", text: "Lie-flat, 2-2" },
-          { icon: "autorenew", text: "Free changes" }
-        ]
-      }
-    ];
+    const flight = APP_STATE.selectedFlight || getFlightsForSelection()[0];
+    const tiers = core.fareTiers(flight.ecoPrice, APP_STATE.cabin);
+    return tiers.map((t) => ({
+      ...t,
+      tag: t.key === "flex" ? "Bag included" : "",
+      deltaLabel: `${t.price === tiers[0].price ? "Base fare" : `+€${t.price - tiers[0].price}`} · ${t.points.toLocaleString("en-US")} pts`,
+      refundable: t.refundable ? "Refundable" : "Non-refundable",
+      refundTone: t.refundable ? "text-emerald-600 dark:text-emerald-400" : "text-text-secondary",
+      perks: t.perks.map(([icon, text]) => ({ icon, text }))
+    }));
   }
+
+  const getSelectedTier = () => {
+    const tiers = getFareTiers();
+    return tiers.find((t) => t.key === APP_STATE.selectedFareKey) || tiers[0];
+  };
 
   function renderFareStep() {
     const f = APP_STATE.selectedFlight || getFlightsForSelection()[0];
-    document.getElementById("fare-flight-subtitle").textContent = `${f.flightNo} · ${f.dep} → ${f.arr} · ${f.duration}`;
+    document.getElementById("fare-flight-subtitle").textContent = `${f.flightNo} · ${f.dep} → ${arrivalLabel(f.arr, f.arrDay)} · ${f.duration}`;
 
     const tiers = getFareTiers();
     const listEl = document.getElementById("fare-options-list");
@@ -1004,7 +1061,7 @@
         .join("");
     }
 
-    const activeTier = tiers.find((t) => t.key === APP_STATE.selectedFareKey) || tiers[1];
+    const activeTier = getSelectedTier();
     const total = activeTier.price * APP_STATE.travellers;
     document.getElementById("fare-summary-label").textContent = `${activeTier.name.toUpperCase()} TOTAL`;
     document.getElementById("fare-summary-price").textContent = `€${total}`;
@@ -1022,58 +1079,178 @@
     showBookStep("seat");
   });
 
-  // Screen 10: Interactive A320neo Seat Map (Rows 6-20)
-  function getSeatPrice(row) {
-    if (row <= 8) return 14;
-    if (row === 11 || row === 12) return 22;
-    if (row <= 17) return 6;
-    return 0;
+  // Screen 10: Interactive 2D Aircraft Cabin Seat Map (Business 2-2 + Economy 3-3)
+  function build2DCabinMapHtml(selectedList, dataAttrName, fareKey, takenSet) {
+    const blockedSeat = (col) => `<div class="h-8 rounded-lg seat-blocked flex items-center justify-center text-[11px] font-bold select-none" title="Not included in your fare">${col}</div>`;
+    const selectedSet = new Set(selectedList || []);
+    const bizCols = ["A", "B", "E", "F"];
+    const ecoCols = ["A", "B", "C", "D", "E", "F"];
+
+    let html = `
+      <div class="rounded-t-[70px] rounded-b-[28px] border-2 border-border-hairline bg-surface-container-low/70 px-3 pt-4 pb-5 relative overflow-hidden">
+        <!-- Cockpit Nose Cone -->
+        <div class="flex flex-col items-center mb-3 pb-2.5 border-b border-dashed border-border-hairline">
+          <div class="w-16 h-6 rounded-t-full bg-slate-900/90 dark:bg-sky-500/20 border border-sky-400/40 flex items-center justify-center mb-1">
+            <span class="font-telemetry-mono-bold text-[8px] tracking-widest text-sky-400">COCKPIT</span>
+          </div>
+          <span class="text-[10px] font-telemetry-mono text-text-secondary">FRONT · BOARDING DOOR L1</span>
+        </div>
+
+        <!-- Business 2-2 Cabin (Rows 1-2) -->
+        <div class="text-center font-telemetry-mono-bold text-[10px] text-amber-500 mb-1.5 tracking-widest">BUSINESS · 2–2 LIE-FLAT</div>
+        <div class="grid grid-cols-6 gap-1.5 text-center text-[10px] font-telemetry-mono text-text-secondary mb-1">
+          <span></span><span>A</span><span>B</span><span>AISLE</span><span>E</span><span>F</span>
+        </div>`;
+
+    for (let row = 1; row <= 2; row++) {
+      html += `<div class="grid grid-cols-6 gap-1.5 items-center mb-1.5">
+        <span class="text-[11px] font-telemetry-mono font-bold text-text-secondary text-center">${row}</span>`;
+      bizCols.forEach((col, idx) => {
+        if (idx === 2) {
+          html += `<span class="text-[9px] font-telemetry-mono text-amber-500 text-center"></span>`;
+        }
+        const seatId = `${row}${col}`;
+        const taken = takenSet.has(seatId);
+        const mine = selectedSet.has(seatId);
+        if (taken) {
+          html += `<div class="h-8 rounded-lg bg-slate-300 dark:bg-slate-700/80 text-slate-500 flex items-center justify-center text-[11px] font-bold select-none">${col}</div>`;
+        } else if (!core.seatAllowed(seatId, fareKey)) {
+          html += blockedSeat(col);
+        } else if (mine) {
+          html += `<button type="button" ${dataAttrName}="${seatId}" class="h-8 rounded-lg bg-[#246bfd] text-white flex items-center justify-center text-[11px] font-bold shadow-md ring-2 ring-sky-300 seat-selected-pop">${seatId}</button>`;
+        } else {
+          html += `<button type="button" ${dataAttrName}="${seatId}" class="h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-[#246bfd] hover:text-white flex items-center justify-center text-[11px] font-bold transition-colors">${col}</button>`;
+        }
+      });
+      html += `</div>`;
+    }
+
+    html += `
+        <!-- Economy 3-3 Cabin (Rows 6-20) -->
+        <div class="text-center font-telemetry-mono-bold text-[10px] text-text-secondary mt-3 pt-2.5 border-t border-dashed border-border-hairline mb-1.5 tracking-widest">ECONOMY CABIN · 3–3 ROWS</div>
+        <div class="grid grid-cols-8 gap-1.5 text-center text-[10px] font-telemetry-mono text-text-secondary mb-2">
+          <span>ROW</span><span>A</span><span>B</span><span>C</span><span>AISLE</span><span>D</span><span>E</span><span>F</span>
+        </div>`;
+
+    for (let row = 6; row <= 20; row++) {
+      if (row === 11 || row === 12) {
+        html += `<div class="flex items-center justify-between text-[9px] font-telemetry-mono-bold text-primary py-1.5 px-1 bg-primary/5 rounded-lg my-1">
+          <span>◀ WING EXIT</span><span>EXTRA LEGROOM · ROW ${row}</span><span>EXIT WING ▶</span>
+        </div>`;
+      }
+      const price = core.seatPrice(`${row}A`, fareKey);
+      const isLegroom = row === 11 || row === 12;
+
+      html += `<div class="grid grid-cols-8 gap-1.5 items-center mb-1.5">
+        <span class="text-[11px] font-telemetry-mono text-text-secondary text-center">${row}</span>`;
+
+      ecoCols.forEach((col, cIdx) => {
+        if (cIdx === 3) {
+          html += `<span class="text-[10px] font-telemetry-mono text-text-secondary text-center">${fareKey === "business" ? "" : price === 0 ? "Free" : "€" + price}</span>`;
+        }
+        const seatId = `${row}${col}`;
+        const taken = takenSet.has(seatId);
+        const mine = selectedSet.has(seatId);
+
+        if (taken) {
+          html += `<div class="h-8 rounded-lg bg-slate-300 dark:bg-slate-700/80 text-slate-500 flex items-center justify-center text-[11px] font-bold select-none">${col}</div>`;
+        } else if (!core.seatAllowed(seatId, fareKey)) {
+          html += blockedSeat(col);
+        } else if (mine) {
+          html += `<button type="button" ${dataAttrName}="${seatId}" class="h-8 rounded-lg bg-[#246bfd] text-white flex items-center justify-center text-[10px] font-bold shadow-md ring-2 ring-sky-300 seat-selected-pop">${seatId}</button>`;
+        } else if (isLegroom) {
+          html += `<button type="button" ${dataAttrName}="${seatId}" class="h-8 rounded-lg bg-blue-100 dark:bg-blue-900/45 border border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-200 hover:bg-[#246bfd] hover:text-white flex items-center justify-center text-[11px] font-bold transition-colors">${col}</button>`;
+        } else {
+          html += `<button type="button" ${dataAttrName}="${seatId}" class="h-8 rounded-lg bg-surface-container-lowest border border-border-hairline text-text-primary hover:border-primary flex items-center justify-center text-[11px] font-bold transition-colors">${col}</button>`;
+        }
+      });
+
+      html += `</div>`;
+    }
+
+    html += `
+        <div class="text-center font-telemetry-mono text-[9px] text-text-secondary mt-3 pt-2 border-t border-dashed border-border-hairline">REAR GALLEY · LAVATORIES · AFT EXIT</div>
+      </div>`;
+    return html;
+  }
+
+  async function openActiveSeatView() {
+    renderActiveSeatView();
+    const p = activeTrip();
+    if (p && (await loadSeats(p.flightNo, p.date))) renderActiveSeatView();
+  }
+
+  function renderActiveSeatView() {
+    const grid = document.getElementById("seats-view-cabin-grid");
+    const p = activeTrip();
+    if (!grid || !p) return;
+    const locked = p.depAt <= Date.now();
+    setText("seats-view-readout", `You have ${p.seats.map((seat) => `${seat} (${describeSeatPosition(seat).match(/\((\w+)/)?.[1].toLowerCase() || "seat"})`).join(", ")}. ${locked ? "This flight has left, so it cannot be changed." : "To change it, tap a free seat below."}`);
+    grid.innerHTML = build2DCabinMapHtml(p.seats, "data-active-view-seat", p.fareKey, takenSeats(p.flightNo, p.date, p.seats));
+  }
+
+  // One rule for changing a booked seat, whichever screen it is done from.
+  async function changeBookedSeat(seat) {
+    const trip = activeTrip();
+    if (!trip) return;
+    if (trip.depAt <= Date.now()) {
+      showToast("This flight has departed, so the seat cannot be changed.");
+      return;
+    }
+    const result = core.changeSeat(trip, seat);
+    if (!result.ok) {
+      showToast(result.reason);
+      return;
+    }
+    const saved = await save(tripPath(trip, "seat"), { seat });
+    await loadSeats(trip.flightNo, trip.date);
+    if (!saved) {
+      renderActiveSeatView();
+      return;
+    }
+    renderActiveSeatView();
+    renderBoardingPass();
+    showToast(`Seat changed to ${seat}`);
+  }
+
+  document.getElementById("seats-view-cabin-grid")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-active-view-seat]");
+    if (btn) changeBookedSeat(btn.getAttribute("data-active-view-seat"));
+  });
+
+  async function openCabinSeatMapModal() {
+    const p = activeTrip();
+    if (!p || !(await loadSeats(p.flightNo, p.date))) return;
+    openModal(
+      `Seat ${seatList(p)}`,
+      `<div class="max-h-[55vh] overflow-y-auto pr-1" id="modal-2d-seat-scroll">
+        ${build2DCabinMapHtml(p.seats, "data-modal-pick-seat", p.fareKey, takenSeats(p.flightNo, p.date, p.seats))}
+      </div>`
+    );
+    document.getElementById("modal-2d-seat-scroll")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-modal-pick-seat]");
+      if (!btn) return;
+      await changeBookedSeat(btn.getAttribute("data-modal-pick-seat"));
+      openCabinSeatMapModal();
+    });
+  }
+
+  async function openSeatStep() {
+    renderSeatStep();
+    const flight = APP_STATE.selectedFlight;
+    if (!flight || !(await loadSeats(flight.flightNo, APP_STATE.selectedDate)) || APP_STATE.selectedFlight !== flight) return;
+    const taken = takenSeats(flight.flightNo, APP_STATE.selectedDate);
+    APP_STATE.selectedSeats = APP_STATE.selectedSeats.filter((seat) => !taken.has(seat));
+    renderSeatStep();
   }
 
   function renderSeatStep() {
     const f = APP_STATE.selectedFlight || getFlightsForSelection()[0];
-    document.getElementById("seat-aircraft-subtitle").textContent = `${f.aircraft} · rows 6–20 · ${APP_STATE.cabin.toLowerCase()}`;
+    document.getElementById("seat-aircraft-subtitle").textContent = `${f.airline} · ${f.aircraft} · ${APP_STATE.selectedFareKey === "business" ? "rows 1 to 2" : "rows 6 to 20"}`;
 
     const grid = document.getElementById("seat-map-grid");
     if (grid) {
-      const cols = ["A", "B", "C", "D", "E", "F"];
-      let html = `
-        <div class="grid grid-cols-8 gap-1.5 text-center text-[10px] font-telemetry-mono text-text-secondary mb-2">
-          <span></span><span>A</span><span>B</span><span>C</span><span></span><span>D</span><span>E</span><span>F</span>
-        </div>`;
-
-      for (let row = 6; row <= 20; row++) {
-        if (row === 11 || row === 12) {
-          html += `<div class="text-center font-telemetry-mono-bold text-[10px] text-primary py-2 tracking-widest">EXIT ROW · EXTRA LEGROOM</div>`;
-        }
-        const price = getSeatPrice(row);
-        const isLegroom = row === 11 || row === 12;
-
-        html += `<div class="grid grid-cols-8 gap-1.5 items-center mb-1.5">
-          <span class="text-[11px] font-telemetry-mono text-text-secondary text-center">${row}</span>`;
-
-        cols.forEach((col, cIdx) => {
-          if (cIdx === 3) {
-            html += `<span class="text-[10px] font-telemetry-mono text-text-secondary text-center">${price === 0 ? "Free" : "€" + price}</span>`;
-          }
-          const seatId = `${row}${col}`;
-          const taken = SEAT_TAKEN.has(seatId);
-          const mine = APP_STATE.selectedSeats.includes(seatId);
-
-          if (taken) {
-            html += `<div class="h-8 rounded-lg bg-slate-300 dark:bg-slate-700/80 text-slate-500 flex items-center justify-center text-[11px] font-bold select-none">${col}</div>`;
-          } else if (mine) {
-            html += `<button type="button" data-pick-seat="${seatId}" class="h-8 rounded-lg bg-[#246bfd] text-white flex items-center justify-center text-[11px] font-bold shadow-md seat-selected-pop">${col}</button>`;
-          } else if (isLegroom) {
-            html += `<button type="button" data-pick-seat="${seatId}" class="h-8 rounded-lg bg-blue-100 dark:bg-blue-900/45 border border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-200 hover:bg-[#246bfd] hover:text-white flex items-center justify-center text-[11px] font-bold transition-colors">${col}</button>`;
-          } else {
-            html += `<button type="button" data-pick-seat="${seatId}" class="h-8 rounded-lg bg-surface-container-lowest border border-border-hairline text-text-primary hover:border-primary flex items-center justify-center text-[11px] font-bold transition-colors">${col}</button>`;
-          }
-        });
-
-        html += `</div>`;
-      }
-      grid.innerHTML = html;
+      grid.innerHTML = build2DCabinMapHtml(APP_STATE.selectedSeats, "data-pick-seat", APP_STATE.selectedFareKey, takenSeats(f.flightNo, APP_STATE.selectedDate));
     }
 
     const needed = APP_STATE.travellers;
@@ -1082,12 +1259,16 @@
     const feeEl = document.getElementById("seat-fee-label");
     const ctaBtn = document.getElementById("seat-continue-pay");
 
-    if (labelEl) labelEl.textContent = APP_STATE.selectedSeats.length ? APP_STATE.selectedSeats.join(", ") : "None yet";
+    if (labelEl) {
+      labelEl.textContent = APP_STATE.selectedSeats.length
+        ? APP_STATE.selectedSeats.map((s) => describeSeatPosition(s)).join(" · ")
+        : "None yet";
+    }
 
     const seatIncluded = APP_STATE.selectedFareKey !== "light";
     const totalSeatCost = seatIncluded
       ? 0
-      : APP_STATE.selectedSeats.reduce((sum, s) => sum + getSeatPrice(parseInt(s, 10)), 0);
+      : APP_STATE.selectedSeats.reduce((sum, s) => sum + core.seatPrice(s, "light"), 0);
     if (feeEl) feeEl.textContent = seatIncluded ? "Included" : totalSeatCost === 0 ? "Free" : `€${totalSeatCost}`;
 
     if (ctaBtn) {
@@ -1119,13 +1300,16 @@
   });
 
   document.getElementById("seat-auto-pick-btn")?.addEventListener("click", () => {
-    const preferred = ["12A", "12B", "11A", "11F", "10A", "14A"];
-    APP_STATE.selectedSeats = [];
-    for (const s of preferred) {
-      if (!SEAT_TAKEN.has(s) && APP_STATE.selectedSeats.length < APP_STATE.travellers) {
-        APP_STATE.selectedSeats.push(s);
-      }
-    }
+    const f = APP_STATE.selectedFlight || getFlightsForSelection()[0];
+    const taken = takenSeats(f.flightNo, APP_STATE.selectedDate);
+    const column = { Window: "AF", Aisle: "CD", "Extra Legroom": "AF" }[traveller().seatPref] || "AF";
+    const business = APP_STATE.selectedFareKey === "business";
+    const legroom = traveller().seatPref === "Extra Legroom";
+    const all = (business ? [1, 2] : [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])
+      .flatMap((row) => (business ? "ABEF" : "ABCDEF").split("").map((col) => ({ id: `${row}${col}`, row, col })))
+      .filter((x) => !taken.has(x.id));
+    const rank = (x) => (legroom && (x.row === 11 || x.row === 12) ? 0 : 10) + (column.includes(x.col) ? 0 : 1);
+    APP_STATE.selectedSeats = all.sort((a, b) => rank(a) - rank(b)).slice(0, APP_STATE.travellers).map((x) => x.id);
     renderSeatStep();
     showToast(`Auto-selected ${APP_STATE.selectedSeats.join(", ")}`);
   });
@@ -1140,160 +1324,135 @@
 
   // Screen 11: Review and Pay
   function getPaymentBreakdown() {
-    const tier = getFareTiers().find((t) => t.key === APP_STATE.selectedFareKey) || getFareTiers()[1];
-    const fareTotal = tier.price * APP_STATE.travellers;
-    const seatIncluded = APP_STATE.selectedFareKey !== "light";
-    const seatFee = seatIncluded
-      ? 0
-      : APP_STATE.selectedSeats.reduce((sum, s) => sum + getSeatPrice(parseInt(s, 10)), 0);
-    const taxes = 31 * APP_STATE.travellers;
-    const discount = 12;
-    const total = Math.max(0, fareTotal + seatFee + taxes - discount);
-    return { tier, fareTotal, seatIncluded, seatFee, taxes, discount, total };
+    const tier = getSelectedTier();
+    return {
+      tier,
+      ...core.priceBreakdown({ tier, travellers: APP_STATE.travellers, seats: APP_STATE.selectedSeats, memberTier: getAccount()?.tier })
+    };
   }
 
   function renderPayStep() {
-    const acc = typeof window.aerolinkGetCurrentAccount === "function" ? window.aerolinkGetCurrentAccount() : null;
-    const fullName = acc ? acc.fullName : "Sophia Williams";
-    const initials = fullName
-      .split(/\s+/)
-      .map((p) => p[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
-    const pts = acc ? acc.points : 42180;
+    const fullName = passengerName();
+    const { tier, fare, seatFee, taxes, discount, total } = getPaymentBreakdown();
+    const n = APP_STATE.travellers;
 
-    const { tier, fareTotal, seatIncluded, seatFee, taxes, discount, total } = getPaymentBreakdown();
-
-    document.getElementById("pay-pax-header").textContent = `PASSENGER 1 OF ${APP_STATE.travellers} ${APP_STATE.travellers === 1 ? "ADULT" : "ADULTS"}`;
-    document.getElementById("pay-pax-initials").textContent = initials;
-    document.getElementById("pay-pax-name").textContent = fullName;
-    document.getElementById("pay-summary-seat").textContent = APP_STATE.selectedSeats.join(", ") || "12A";
-    document.getElementById("pay-summary-bag").textContent = tier.bagText;
-    document.getElementById("pay-wallet-sub").textContent = `€${APP_STATE.walletBalance.toFixed(2)} balance · ${pts.toLocaleString("en-US")} pts`;
-
-    document.getElementById("pay-line-fare-label").textContent = `${tier.name} fare × ${APP_STATE.travellers}`;
-    document.getElementById("pay-line-fare").textContent = `€${fareTotal}`;
-    document.getElementById("pay-line-seat").textContent = seatIncluded ? "Included" : seatFee === 0 ? "Free" : `€${seatFee}`;
-    document.getElementById("pay-total-amount").textContent = `€${total}`;
-    document.getElementById("pay-confirm-btn").textContent = `Pay and confirm €${total}`;
-  }
-
-  document.getElementById("pay-confirm-btn")?.addEventListener("click", () => {
-    const btn = document.getElementById("pay-confirm-btn");
-    const { tier, total } = getPaymentBreakdown();
-    const f = APP_STATE.selectedFlight || getFlightsForSelection()[0];
-    const fromApt = getAirport(APP_STATE.fromCode);
-    const toApt = getAirport(APP_STATE.toCode);
-    const pnr = "AX-" + Math.random().toString(36).substring(2, 8).toUpperCase();
-    const seat = APP_STATE.selectedSeats[0] || "12A";
-    const dateShort = formatDayLabel(APP_STATE.selectedDay);
-
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "Confirming payment...";
+    setText("pay-pax-header", n === 1 ? "PASSENGER" : `LEAD PASSENGER · ${n} ADULTS`);
+    setText("pay-pax-initials", fullName.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase());
+    setText("pay-pax-name", fullName);
+    setText("pay-pax-doc", getAccount()?.email || "");
+    setText("pay-summary-seat", APP_STATE.selectedSeats.join(", "));
+    setText("pay-summary-bag", tier.bagText);
+    setText("pay-wallet-sub", `€${traveller().walletBalance.toFixed(2)} balance`);
+    const meal = document.getElementById("pay-meal-select");
+    if (meal) {
+      meal.value = traveller().mealPref;
+      meal.dispatchEvent(new Event("change"));
     }
 
-    setTimeout(() => {
-      if (btn) btn.disabled = false;
+    setText("pay-line-fare-label", `${tier.name} fare × ${n}`);
+    setText("pay-line-fare", `€${fare}`);
+    setText("pay-line-seat", tier.key !== "light" ? "Included" : seatFee === 0 ? "Free" : `€${seatFee}`);
+    setText("pay-line-tax", `€${taxes}`);
+    const discountRow = document.getElementById("pay-line-discount-row");
+    if (discountRow) discountRow.style.display = discount ? "" : "none";
+    setText("pay-total-amount", `€${total}`);
+    setText("pay-confirm-btn", `Confirm booking · €${total}`);
+  }
 
-      const acc = typeof window.aerolinkGetCurrentAccount === "function" ? window.aerolinkGetCurrentAccount() : null;
-      const email = acc && acc.email ? acc.email : "sophia.w@mail.com";
+  document.getElementById("pay-confirm-btn")?.addEventListener("click", async (e) => {
+    const button = e.currentTarget;
+    const flight = APP_STATE.selectedFlight;
+    if (!getAccount() || !flight || APP_STATE.selectedSeats.length !== APP_STATE.travellers) {
+      showBookStep("search");
+      return;
+    }
+    if (button.disabled) return;
+    const { tier, total } = getPaymentBreakdown();
+    const payWithWallet = document.querySelector('input[name="pay-method"]:checked')?.value === "wallet";
+    if (payWithWallet && traveller().walletBalance < total) {
+      showToast(`Your wallet has €${traveller().walletBalance.toFixed(2)}. Choose the demo card instead.`);
+      return;
+    }
 
-      document.getElementById("booked-email-note").textContent = `Confirmation sent to ${email}. Check in opens 24 hours before departure.`;
-      document.getElementById("booked-pnr").textContent = pnr;
-      document.getElementById("booked-from-code").textContent = fromApt.code;
-      document.getElementById("booked-from-city").textContent = fromApt.city;
-      document.getElementById("booked-to-code").textContent = toApt.code;
-      document.getElementById("booked-to-city").textContent = toApt.city;
-      document.getElementById("booked-datetime").textContent = `${dateShort} 2026 · ${f.dep} · ${f.flightNo}`;
-      document.getElementById("booked-seat").textContent = seat;
-      document.getElementById("booked-fare").textContent = tier.name;
-      document.getElementById("booked-paid").textContent = `€${total}`;
-      document.getElementById("booked-seat-pill").textContent = `SEAT ${seat}`;
+    // The server works out the price again and refuses the booking if it does not match "total".
+    button.disabled = true;
+    const saved = await save("/api/trips", {
+      from: APP_STATE.fromCode,
+      to: APP_STATE.toCode,
+      date: APP_STATE.selectedDate,
+      flightId: flight.id,
+      fareKey: tier.key,
+      seats: APP_STATE.selectedSeats,
+      meal: document.getElementById("pay-meal-select")?.value || "Standard",
+      pay: payWithWallet ? "wallet" : "card",
+      total
+    });
+    button.disabled = false;
+    if (!saved) {
+      if (!getAccount()) return;
+      await loadSeats(flight.flightNo, APP_STATE.selectedDate);
+      const taken = takenSeats(flight.flightNo, APP_STATE.selectedDate);
+      if (APP_STATE.selectedSeats.some((seat) => taken.has(seat))) showBookStep("seat");
+      return;
+    }
+    const trip = activeTrip();
+    const points = tier.points * trip.travellers;
 
-      // Save new booking into Upcoming Trips & Active Boarding Pass
-      const newTrip = {
-        id: "TRIP-" + Date.now(),
-        pnr,
-        fromCode: fromApt.code,
-        fromCity: fromApt.city,
-        toCode: toApt.code,
-        toCity: toApt.city,
-        flightNo: f.flightNo,
-        dateLabel: dateShort,
-        depTime: f.dep,
-        arrTime: f.arr,
-        gate: "D14",
-        seat,
-        fare: tier.name,
-        paid: `€${total}`,
-        countdown: "Upcoming"
-      };
-      APP_STATE.upcomingTrips.unshift(newTrip);
-      APP_STATE.activePass = {
-        pnr,
-        fromCode: fromApt.code,
-        fromCity: fromApt.city,
-        toCode: toApt.code,
-        toCity: toApt.city,
-        depTime: f.dep,
-        arrTime: f.arr,
-        boardingTime: "06:50",
-        gate: "D14",
-        seat,
-        zone: "2",
-        flightNum: f.flightNo.replace(/\D+/g, "") || "412",
-        fare: tier.name,
-        paid: `€${total}`,
-        dateLabel: `${dateShort} 2026`
-      };
+    setText("booked-email-note", "Your trip is saved to your account. This is a demo, so no email or airline ticket is issued.");
+    setText("booked-pnr", trip.pnr);
+    setText("booked-from-code", trip.fromCode);
+    setText("booked-from-city", trip.fromCity);
+    setText("booked-to-code", trip.toCode);
+    setText("booked-to-city", trip.toCity);
+    setText("booked-datetime", `${core.formatDate(trip.date, true)} · ${trip.depTime} · ${trip.flightNo}`);
+    setText("booked-seat", seatList(trip));
+    setText("booked-fare", trip.fare);
+    setText("booked-paid", `€${total}`);
 
-      // Award loyalty points
-      if (typeof window.aerolinkUpdateAccountData === "function") {
-        window.aerolinkUpdateAccountData((a) => {
-          a.points = (a.points || 0) + 1860;
-        });
-      }
-
-      renderTripsHome();
-      renderBoardingPass();
-      renderMeProfile();
-      showBookStep("booked");
-      showToast(`Booked ${fromApt.code} → ${toApt.code} · +1,860 points earned!`);
-    }, 650);
+    APP_STATE.selectedFlight = null;
+    APP_STATE.selectedSeats = [];
+    renderNotifBadges();
+    showBookStep("booked");
+    showToast(`Booked ${trip.fromCode} → ${trip.toCode} · +${points.toLocaleString("en-US")} points`);
   });
 
   document.getElementById("booked-view-pass-btn")?.addEventListener("click", () => {
-    renderBoardingPass();
     window.aerolinkSwitchView("pass");
   });
   document.getElementById("booked-mytrips-btn")?.addEventListener("click", () => {
     showBookStep("search");
     window.aerolinkSwitchView("trips");
   });
-  document.getElementById("booked-wallet-btn")?.addEventListener("click", () => {
-    showToast("Boarding pass saved to AEROLINK Wallet");
-  });
-
   // ================= VIEW 3 (SCREEN 13): BOARDING PASS (TAP TO FLIP) =================
   function renderBoardingPass() {
-    const p = APP_STATE.activePass;
-    const acc = typeof window.aerolinkGetCurrentAccount === "function" ? window.aerolinkGetCurrentAccount() : null;
-    const parts = (acc ? acc.fullName : "Sophia Williams").trim().split(/\s+/);
-    const upperName = parts.length > 1 ? `${parts[parts.length - 1].toUpperCase()} / ${parts[0].toUpperCase()}` : parts[0].toUpperCase();
+    const p = activeTrip();
+    if (!p) return;
+    const parts = passengerName().trim().toUpperCase().split(/\s+/);
+    const extra = p.seats.length - 1;
+    const status = core.tripStatus(p);
 
-    document.getElementById("pass-boarding-alert").textContent = `Boarding starts ${p.boardingTime} · gate ${p.gate}`;
-    document.getElementById("pass-from").textContent = p.fromCode;
-    document.getElementById("pass-dep-time").textContent = p.depTime;
-    document.getElementById("pass-to").textContent = p.toCode;
-    document.getElementById("pass-arr-time").textContent = p.arrTime;
-    document.getElementById("pass-gate").textContent = p.gate;
-    document.getElementById("pass-seat").textContent = p.seat;
-    document.getElementById("pass-flight-num").textContent = p.flightNum;
-    document.getElementById("pass-pax-upper").textContent = upperName;
-    document.getElementById("pass-pnr-code").textContent = p.pnr;
+    setText("pass-boarding-alert", `${core.formatDate(p.date)} · Boarding starts ${p.boardingTime} · Gate ${p.gate}`);
+    setText("pass-from", p.fromCode);
+    setText("pass-dep-time", p.depTime);
+    setText("pass-to", p.toCode);
+    setText("pass-arr-time", arrivalLabel(p.arrTime, p.arrDay));
+    setText("pass-gate", p.gate);
+    setText("pass-seat", `${p.seats[0]}${extra ? ` +${extra}` : ""}`);
+    setText("pass-flight-num", p.flightNo.replace(/^\D+/, ""));
+    setText("pass-pax-upper", parts.length > 1 ? `${parts[parts.length - 1]} / ${parts.slice(0, -1).join(" ")}` : parts[0]);
+    setText("pass-pnr-code", p.pnr);
+    setText("pass-back-pnr", p.pnr);
+    setText("pass-status", status.label);
+    setText("pass-tier", getAccount()?.tier || "MEMBER");
+    setText("pass-bag", p.bagTag ? `Cabin bag + ${p.bagText}` : "Cabin bag only");
+    setText("pass-airline-label", `${p.airline} · ${p.aircraft}`);
+    setText("pass-seat-detail-label", extra ? `Seats ${seatList(p)}` : describeSeatPosition(p.seats[0]));
+    const zone = document.getElementById("pass-seat")?.parentElement?.nextElementSibling?.lastElementChild;
+    if (zone) zone.textContent = p.zone;
   }
+
+  document.getElementById("pass-view-seatmap-btn")?.addEventListener("click", openCabinSeatMapModal);
+  window.aerolinkOpenSeatMapModal = openCabinSeatMapModal;
 
   const passFlipCard = document.getElementById("pass-flip-card");
   if (passFlipCard) {
@@ -1308,51 +1467,99 @@
   }
 
   document.getElementById("pass-share-btn")?.addEventListener("click", () => {
-    const p = APP_STATE.activePass;
-    showToast(`Pass ${p.pnr} (${p.fromCode} → ${p.toCode}) link copied!`);
+    const p = activeTrip();
+    if (!p) return;
+    const text = `${p.flightNo} ${p.fromCity} to ${p.toCity}, ${core.formatDate(p.date, true)} at ${p.depTime}. Gate ${p.gate}, seat ${seatList(p)}. Booking ${p.pnr}.`;
+    (navigator.clipboard?.writeText(text) || Promise.reject())
+      .then(() => showToast("Flight details copied"))
+      .catch(() => openModal("Flight details", `<p class="text-sm text-text-primary">${escapeHtml(text)}</p>`));
   });
 
   // ================= VIEW 4 (SCREEN 14): LIVE 3D ORBITAL FLIGHT RADAR TRACKER =================
   let radarRafId = null;
-  let lastRadarFrameTs = null;
+  let radarTrip = null;
   let lastTelemetryUpdateTs = 0;
 
-  function renderRadarTelemetry(t) {
-    const pct = Math.round(APP_STATE.radarProgress);
-    const alt = 11278 + Math.round(Math.sin(t * Math.PI * 4) * 35);
-    const spd = 842 + Math.round(Math.cos(t * Math.PI * 5) * 6);
-    const minsLeft = Math.max(12, Math.round((1 - t) * 155));
+  // Altitude and speed follow a normal climb, cruise and descent for the scheduled times.
+  function flightTelemetry(trip, now = Date.now()) {
+    const status = core.tripStatus(trip, now);
+    const airborne = status.key === "air";
+    const mins = (trip.arrAt - trip.depAt) / 60000;
+    const elapsed = status.progress * mins;
+    const phase = airborne ? Math.min(1, elapsed / 25, (mins - elapsed) / 30) : 0;
+    return {
+      status,
+      altitude: Math.round((11278 * phase) / 10) * 10,
+      speed: airborne ? Math.round(280 + 562 * phase) : 0,
+      etaLabel: status.key === "landed" ? "LANDED" : airborne ? "LANDS IN" : "DEPARTS IN",
+      eta: status.key === "landed" ? arrivalLabel(trip.arrTime, trip.arrDay) : core.countdown((airborne ? trip.arrAt : trip.depAt) - now)
+    };
+  }
 
-    const pctEl = document.getElementById("track-progress-pct");
+  function renderRadarTelemetry(trip) {
+    const f = flightTelemetry(trip);
+    const pct = Math.round(f.status.progress * 100);
+    setText("track-status", f.status.label);
+    const live = document.getElementById("track-live");
+    if (live) live.style.display = f.status.key === "air" ? "" : "none";
+    setText("track-message", f.status.key === "air"
+      ? `In the air. You land in ${trip.toCity} in about ${f.eta}.`
+      : f.status.key === "landed"
+      ? `Landed in ${trip.toCity} at ${arrivalLabel(trip.arrTime, trip.arrDay)}.`
+      : `Leaves in ${f.eta} from gate ${trip.gate}. The live map appears here after take-off.`);
+    setText("track-progress-pct", `${pct}%`);
+    setText("track-alt-val", f.altitude.toLocaleString("en-US"));
+    setText("track-spd-val", String(f.speed));
+    setText("track-eta-label", f.etaLabel);
+    setText("track-eta-val", f.eta);
     const barEl = document.getElementById("track-progress-bar");
-    const altEl = document.getElementById("track-alt-val");
-    const spdEl = document.getElementById("track-spd-val");
-    const etaEl = document.getElementById("track-eta-val");
-
-    if (pctEl) pctEl.textContent = `${pct}%`;
     if (barEl) barEl.style.width = `${pct}%`;
-    if (altEl) altEl.textContent = alt.toLocaleString("en-US");
-    if (spdEl) spdEl.textContent = String(spd);
-    if (etaEl) etaEl.textContent = `${minsLeft} min`;
+  }
+
+  function renderTrackDetails(p) {
+    const now = Date.now();
+    setText("track-flight-code", p.flightNo);
+    setText("track-route-heading", `${p.fromCity} → ${p.toCity}`);
+    setText("track-from", p.fromCode);
+    setText("track-to", p.toCode);
+    setText("track-aircraft", p.aircraft);
+    setText("track-aircraft-sub", `Operated by ${p.airline}`);
+    const img = document.getElementById("track-aircraft-img");
+    if (img) {
+      img.src = safeFleetImg(p.imageSrc);
+      img.alt = `${p.airline} ${p.aircraft}`;
+    }
+    const events = [
+      { label: `Boarding at gate ${p.gate}`, time: p.boardingTime, at: p.depAt - 40 * 60000 },
+      { label: `Departs ${p.fromCity}`, time: `${core.formatDate(p.date)} · ${p.depTime}`, at: p.depAt },
+      { label: `Arrives ${p.toCity}`, time: arrivalLabel(p.arrTime, p.arrDay), at: p.arrAt }
+    ];
+    const timeline = document.getElementById("track-timeline");
+    if (timeline) {
+      timeline.innerHTML = events
+        .map(
+          (ev) => `
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${ev.at <= now ? "bg-emerald-500" : "bg-slate-400"}"></span>
+            <span class="text-xs font-semibold text-white">${escapeHtml(ev.label)}</span>
+          </div>
+          <span class="font-telemetry-mono text-[11px] text-slate-400">${escapeHtml(ev.time)}</span>
+        </div>`
+        )
+        .join("");
+    }
   }
 
   function updateLiveRadarFrame(ts) {
     const trackView = document.getElementById("view-track");
-    if (!trackView || trackView.classList.contains("hidden")) {
+    if (!trackView || trackView.classList.contains("hidden") || !radarTrip) {
       radarRafId = null;
-      lastRadarFrameTs = null;
       return;
     }
 
     const now = typeof ts === "number" ? ts : performance.now();
-    const dtSec = lastRadarFrameTs ? Math.min(0.1, (now - lastRadarFrameTs) / 1000) : 0.016;
-    lastRadarFrameTs = now;
-
-    // Smooth continuous progression along great-circle arc
-    APP_STATE.radarProgress += dtSec * 0.85;
-    if (APP_STATE.radarProgress > 88) APP_STATE.radarProgress = 30;
-
-    const t = APP_STATE.radarProgress / 100;
+    const t = core.tripStatus(radarTrip).progress;
     // Quadratic Bezier point between (35,170), control (230,35), (425,170)
     const mt = 1 - t;
     const x = mt * mt * 35 + 2 * mt * t * 230 + t * t * 425;
@@ -1404,122 +1611,159 @@
 
     if (!lastTelemetryUpdateTs || now - lastTelemetryUpdateTs >= 1000) {
       lastTelemetryUpdateTs = now;
-      renderRadarTelemetry(t);
+      renderRadarTelemetry(radarTrip);
     }
 
     radarRafId = requestAnimationFrame(updateLiveRadarFrame);
   }
 
   function startRadarLoop() {
-    renderRadarTelemetry(APP_STATE.radarProgress / 100);
+    radarTrip = activeTrip();
+    if (!radarTrip) return;
+    renderTrackDetails(radarTrip);
+    renderRadarTelemetry(radarTrip);
     if (radarRafId) return;
-    lastRadarFrameTs = null;
     radarRafId = requestAnimationFrame(updateLiveRadarFrame);
   }
 
-  // ================= VIEW 5 (SCREEN 15): YOUR BAG / BAGTRACK SCAN SIMULATOR =================
-  const BAG_SCAN_STEPS = [
-    { title: "Checked in at AMS", sub: "Bag accepted", time: "13:12 · desk 8", badge: "Checked in" },
-    { title: "Screened and sorted", sub: "Cleared security", time: "13:28", badge: "Screened" },
-    { title: "Loaded on AX 412", sub: "On your aircraft", time: "13:51 · hold 2", badge: "On board" },
-    { title: "At Lisbon belt 4", sub: "Ready for pickup", time: "Est. 16:58", badge: "At belt 4" }
-  ];
-
-  function renderBagScanTimeline() {
-    const container = document.getElementById("bag-scan-timeline");
-    const pill = document.getElementById("bag-status-pill");
-    const notice = document.getElementById("bag-arrival-notice");
-    const idx = APP_STATE.scanStepIndex;
-
-    if (pill) {
-      const current = BAG_SCAN_STEPS[idx];
-      pill.textContent = current.badge;
-      pill.className =
-        idx === 3
-          ? "px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-xs"
-          : "px-3 py-1 rounded-full bg-blue-500/12 text-primary font-bold text-xs";
-    }
-
-    if (notice) {
-      notice.innerHTML =
-        idx === 3
-          ? `<span class="material-symbols-outlined text-base text-emerald-500 shrink-0 mt-0.5">check_circle</span>
-             <span>Your bag has arrived at Belt 4 in Lisbon arrivals and is ready for pickup.</span>`
-          : `<span class="material-symbols-outlined text-base text-primary shrink-0 mt-0.5">info</span>
-             <span>Belt 4 in Lisbon arrivals. We will notify you the moment your bag reaches the belt.</span>`;
-    }
-
-    if (!container) return;
-    container.innerHTML = BAG_SCAN_STEPS.map((step, i) => {
-      const done = i < idx;
-      const active = i === idx;
-      const iconHtml = done
-        ? `<span class="w-6 h-6 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[15px]">check</span></span>`
-        : active
-        ? `<span class="w-6 h-6 rounded-full bg-[#246bfd] text-white ring-4 ring-[#246bfd]/20 flex items-center justify-center shrink-0 animate-pulse"><span class="w-2 h-2 rounded-full bg-white"></span></span>`
-        : `<span class="w-6 h-6 rounded-full bg-surface-container-highest text-text-secondary flex items-center justify-center shrink-0"><span class="w-2 h-2 rounded-full bg-slate-400"></span></span>`;
-
-      return `
-        <div class="flex items-start justify-between gap-3 ${!done && !active ? "opacity-55" : ""}">
-          <div class="flex items-start gap-3">
-            ${iconHtml}
-            <div>
-              <div class="text-sm font-bold text-text-primary">${escapeHtml(step.title)}</div>
-              <div class="text-xs text-text-secondary mt-0.5">${escapeHtml(step.sub)}</div>
-            </div>
-          </div>
-          <span class="font-telemetry-mono text-[11px] text-text-secondary shrink-0">${escapeHtml(step.time)}</span>
-        </div>`;
-    }).join("");
+  // ================= VIEW 5 (SCREEN 15): YOUR BAG =================
+  function bagSteps(p) {
+    const at = (mins) => core.localParts(p.depAt - mins * 60000, getAirport(p.fromCode).tz).time;
+    return [
+      { title: "You hand it in", sub: `Bag counter in ${p.fromCity}, before ${at(60)}`, time: "", scan: "" },
+      { title: "The airline takes it", sub: "Staff weigh it and put the tag on", time: `about ${at(120)}`, scan: "Hand in the bag", headline: "The airline has your bag", todo: "Nothing to do. Go through security to your gate." },
+      { title: "Security check", sub: "Your bag is X-rayed and sorted", time: `about ${at(95)}`, scan: "Pass the security check", headline: "Your bag passed the security check", todo: "Nothing to do. It is on its way to your plane." },
+      { title: "Loaded on your plane", sub: `Flight ${p.flightNo}`, time: `about ${at(30)}`, scan: "Load it on the plane", headline: "Your bag is on the plane", todo: `Nothing to do until you land in ${p.toCity}.` },
+      { title: `You collect it at belt ${p.belt}`, sub: `Baggage hall, ${p.toCity} arrivals`, time: `after ${arrivalLabel(p.arrTime, p.arrDay)}`, scan: "Bring it to the belt", headline: `Your bag is at belt ${p.belt}`, todo: `Pick it up in ${p.toCity} arrivals. Check that the tag number matches yours.` }
+    ];
   }
 
-  document.getElementById("bag-simulate-scan-btn")?.addEventListener("click", () => {
-    APP_STATE.scanStepIndex = (APP_STATE.scanStepIndex + 1) % BAG_SCAN_STEPS.length;
-    renderBagScanTimeline();
-    const step = BAG_SCAN_STEPS[APP_STATE.scanStepIndex];
-    showToast(`Scan updated: ${step.title} (${step.badge})`);
-  });
-
-  document.getElementById("user-bag-lookup-form")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const query = (document.getElementById("user-bag-lookup-input")?.value || "").trim().toUpperCase();
-    const resEl = document.getElementById("user-bag-lookup-result");
-    if (!query || !resEl) return;
-    const bags = typeof window.aerolinkGetBags === "function" ? window.aerolinkGetBags() : [];
-    const match = bags.find((b) => b.bagId.toUpperCase() === query);
-    if (!match) {
-      resEl.innerHTML = `<div class="p-3 rounded-xl bg-red-500/10 text-red-500 text-xs font-telemetry-mono">No RFID tag found for "${escapeHtml(query)}". Try 0412 2481 or EK 784502.</div>`;
+  function renderBagScanTimeline() {
+    const p = activeTrip();
+    const box = document.getElementById("bag-now");
+    if (!box || !p) return;
+    const hasBag = Boolean(p.bagTag);
+    ["bag-steps-card", "bag-demo"].forEach((id) => { document.getElementById(id).style.display = hasBag ? "" : "none"; });
+    if (!hasBag) {
+      box.innerHTML = `
+        <section class="app-card ui-card bag-now">
+          <span class="bag-icon">${icon("backpack")}</span>
+          <div><h3>You only have a cabin bag</h3><p>Your ${escapeHtml(p.fare)} fare has no checked bag. Keep your cabin bag with you and take it on the plane. There is nothing to hand in or track.</p></div>
+        </section>`;
       return;
     }
-    resEl.innerHTML = `
-      <div class="p-3.5 rounded-2xl bg-surface-container-lowest border border-border-hairline flex items-center justify-between gap-3">
+
+    const steps = bagSteps(p);
+    const last = steps.length - 1;
+    const idx = Math.min(p.scanStep || 0, last);
+    const closesAt = p.depAt - 60 * 60000;
+    const closes = core.localParts(closesAt, getAirport(p.fromCode).tz);
+    const state = idx > 0
+      ? { title: steps[idx].headline, text: steps[idx].todo }
+      : Date.now() < closesAt
+      ? { title: "Your bag is still with you", text: `Hand it in at the bag counter in ${p.fromCity} before ${closes.time} on ${core.formatDate(closes.date)}. We track it from there.` }
+      : { title: "Your bag was not handed in", text: `Bag drop for this flight closed at ${closes.time}.` };
+    box.innerHTML = `
+      <section class="app-card ui-card bag-now ${idx === last ? "is-ready" : ""}">
+        <span class="bag-icon">${icon("luggage")}</span>
         <div>
-          <div class="font-telemetry-mono-bold text-xs text-primary">${escapeHtml(match.bagId)} · ${escapeHtml(match.flight)} (${escapeHtml(match.route)})</div>
-          <div class="text-xs text-text-secondary mt-0.5">${escapeHtml(match.note)}</div>
+          <h3>${escapeHtml(state.title)}</h3>
+          <p>${escapeHtml(state.text)}</p>
+          <dl><div><dt>Tag number</dt><dd>${escapeHtml(p.bagTag)}</dd></div><div><dt>You may bring</dt><dd>${escapeHtml(p.bagText)}${p.travellers > 1 ? " each" : ""}</dd></div></dl>
         </div>
-        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-telemetry-mono-bold text-[10px]">${escapeHtml(match.securityState)}</span>
-      </div>`;
+      </section>`;
+
+    // Step 0 is yours to do; each later step is done once its scan has happened.
+    document.getElementById("bag-scan-timeline").innerHTML = steps
+      .map((step, i) => {
+        const done = idx > 0 && i <= idx && !(i === last);
+        const now = idx === 0 ? i === 0 : i === idx + 1 || (idx === last && i === last);
+        const note = done ? "Done" : now ? (i === 0 ? "Your turn" : i === last && idx === last ? "Ready for you" : "Next") : step.time;
+        return `
+        <li class="${done ? "is-done" : now ? "is-now" : ""}">
+          <span class="plan-mark">${done ? icon("check") : i + 1}</span>
+          <span class="plan-text"><strong>${escapeHtml(step.title)}</strong><small>${escapeHtml(step.sub)}</small></span>
+          <span class="plan-state">${escapeHtml(note)}</span>
+        </li>`;
+      })
+      .join("");
+    setText("bag-simulate-scan-btn", idx === last ? "Start again" : `Demo: ${steps[idx + 1].scan.toLowerCase()}`);
+  }
+
+  document.getElementById("bag-simulate-scan-btn")?.addEventListener("click", async (e) => {
+    const trip = activeTrip();
+    if (!trip || !trip.bagTag) return;
+    const button = e.currentTarget;
+    button.disabled = true;
+    await save(tripPath(trip, "scan"));
+    button.disabled = false;
+    renderBagScanTimeline();
+    document.getElementById("bag-now")?.scrollIntoView({ block: "center", behavior: "smooth" });
   });
 
   // ================= VIEW 6 (SCREEN 16): AIRPORT WAYFINDING =================
-  const AIRPORT_TABS = {
-    gate: [
-      { title: "Departures hall 3", meta: "You are here", color: "bg-[#246bfd]" },
-      { title: "Security lane C", meta: "4 min walk · 12 min queue", color: "bg-[#246bfd]" },
-      { title: "Passport control", meta: "3 min walk · no queue", color: "bg-[#246bfd]" },
-      { title: "Gate D14", meta: "6 min walk · pier D", color: "bg-emerald-500" }
-    ],
-    security: [
-      { title: "Security Lane A", meta: "Wait time: 18 min · Standard", color: "bg-amber-500" },
-      { title: "Security Lane C (Recommended)", meta: "Wait time: 12 min · Fast CT scanners", color: "bg-[#246bfd]" },
-      { title: "Gold Priority Lane", meta: "Wait time: 3 min · Included with Gold tier", color: "bg-emerald-500" }
-    ],
-    amenities: [
-      { title: "AEROLINK Lounge Pier D", meta: "4 min walk · Open · Complimentary for Gold", color: "bg-amber-500" },
-      { title: "Nordic Roasters Espresso", meta: "2 min walk · Near Gate D10", color: "bg-[#246bfd]" },
-      { title: "Schiphol Duty Free Plaza", meta: "5 min walk · After Passport Control", color: "bg-cyan-500" }
-    ]
-  };
+  // Schiphol has a drawn map; other airports show the same steps without one.
+  function airportTabs(p) {
+    if (p.fromCode !== "AMS") {
+      return {
+        gate: [
+          { title: "Departures hall", meta: "Bag drop closes 60 min before departure", color: "bg-[#246bfd]" },
+          { title: "Security", meta: "Allow 30 min", color: "bg-[#246bfd]" },
+          { title: `Gate ${p.gate}`, meta: `Boards at ${p.boardingTime}`, color: "bg-emerald-500" }
+        ],
+        security: [{ title: "Security", meta: "Keep liquids and electronics at the top of your bag", color: "bg-[#246bfd]" }],
+        amenities: [{ title: "Shops and food", meta: `After security, on the way to gate ${p.gate}`, color: "bg-amber-500" }]
+      };
+    }
+    return {
+      gate: [
+        { title: "Departures hall 3", meta: "Start here", color: "bg-[#246bfd]" },
+        { title: "Security lane C", meta: "4 min walk", color: "bg-[#246bfd]" },
+        { title: "Passport control", meta: "3 min walk", color: "bg-[#246bfd]" },
+        { title: `Gate ${p.gate}`, meta: "6 min walk · pier D", color: "bg-emerald-500" }
+      ],
+      security: [
+        { title: "Security lane A", meta: "Standard", color: "bg-amber-500" },
+        { title: "Security lane C", meta: "Closest to pier D", color: "bg-[#246bfd]" }
+      ],
+      amenities: [
+        { title: "Lounge", meta: "4 min walk · pier D", color: "bg-amber-500" },
+        { title: "Coffee", meta: "2 min walk · near gate D10", color: "bg-[#246bfd]" },
+        { title: "Duty free", meta: "5 min walk · after passport control", color: "bg-cyan-500" }
+      ]
+    };
+  }
+
+  // The map is drawn for one gate; put the booked gate on it.
+  const mapGateNodes = [];
+  (function indexMapGate() {
+    const map = document.getElementById("airport-map");
+    if (!map) return;
+    const walker = document.createTreeWalker(map, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      if (walker.currentNode.nodeValue.includes("D14")) mapGateNodes.push({ node: walker.currentNode, text: walker.currentNode.nodeValue });
+    }
+  })();
+
+  function renderAirportView() {
+    const p = activeTrip();
+    if (!p) return;
+    const apt = getAirport(p.fromCode);
+    const boardAt = p.depAt - 40 * 60000;
+    const atSchiphol = p.fromCode === "AMS";
+    setText("airport-title", `${apt.city} ${apt.airport}`);
+    setText("airport-gate-chip", `GATE ${p.gate}`);
+    setText("airport-leave-label", Date.now() < boardAt ? "BOARDING IN" : "STATUS");
+    setText("airport-leave-mins", Date.now() < boardAt ? core.countdown(boardAt - Date.now()) : core.tripStatus(p).label);
+    const map = document.getElementById("airport-map");
+    if (map) map.style.display = atSchiphol ? "" : "none";
+    const ring = document.getElementById("airport-leave-mins")?.parentElement?.nextElementSibling;
+    if (ring) ring.style.display = atSchiphol ? "" : "none";
+    mapGateNodes.forEach(({ node, text }) => { node.nodeValue = text.replace("D14", p.gate); });
+    setText("airport-map-boards", `Boards ${p.boardingTime}`);
+    setText("airport-step-gate", `Gate ${p.gate} · ${p.boardingTime}`);
+    renderAirportTab("gate");
+  }
 
   function renderAirportTab(tabKey = "gate") {
     document.querySelectorAll("#airport-subtabs button").forEach((btn) => {
@@ -1547,12 +1791,14 @@
 
     const container = document.getElementById("airport-tab-content");
     if (!container) return;
-    const rows = AIRPORT_TABS[tabKey] || AIRPORT_TABS.gate;
+    const trip = activeTrip();
+    if (!trip) return;
+    const rows = airportTabs(trip)[tabKey];
     container.innerHTML = rows
       .map(
-        (r) => `
+        (r, i) => `
       <div class="flex items-start gap-3">
-        <span class="w-2.5 h-2.5 rounded-full ${r.color} mt-1.5 shrink-0"></span>
+        ${tabKey === "gate" ? `<span class="plan-mark">${i + 1}</span>` : `<span class="w-2.5 h-2.5 rounded-full ${r.color} mt-1.5 shrink-0"></span>`}
         <div>
           <div class="text-sm font-bold text-text-primary">${escapeHtml(r.title)}</div>
           <div class="text-xs text-text-secondary mt-0.5">${escapeHtml(r.meta)}</div>
@@ -1571,12 +1817,18 @@
   // ================= VIEW 7 (SCREEN 17): ME PROFILE & GOLD LOYALTY =================
   function renderMeProfile() {
     const acc = typeof window.aerolinkGetCurrentAccount === "function" ? window.aerolinkGetCurrentAccount() : null;
-    const fullName = acc ? acc.fullName : "Sophia Williams";
-    const memberNo = acc ? acc.memberNo || acc.id : "AX 4471 8820";
-    const memberSince = acc ? acc.memberSince || "2019" : "2019";
-    const points = acc && typeof acc.points === "number" ? acc.points : 42180;
-    const pct = Math.min(100, Math.round((points / 50380) * 100));
-    const toPlatinum = Math.max(0, 50380 - points);
+    if (!acc) return;
+    const fullName = acc.fullName;
+    const memberNo = acc.memberNo || acc.id;
+    const memberSince = acc.memberSince || String(new Date().getFullYear());
+    const points = Number(acc.points) || 0;
+    const { pct, nextLabel } = tierProgress(acc);
+    const data = traveller();
+    const flown = data.trips.filter((t) => t.arrAt <= Date.now());
+    setText("me-tier-label", acc.tier || "MEMBER");
+    setText("me-stat-km", flown.reduce((sum, t) => sum + core.distanceKm(t.fromCode, t.toCode), 0).toLocaleString("en-US"));
+    setText("me-stat-airports", String(new Set(flown.flatMap((t) => [t.fromCode, t.toCode])).size));
+    setText("me-benefits-count", `${memberBenefits(acc).length} active`);
 
     const nameEl = document.getElementById("me-fullname");
     const idEl = document.getElementById("me-member-id");
@@ -1590,48 +1842,48 @@
     if (nameEl) nameEl.textContent = fullName;
     if (idEl) idEl.textContent = `Member since ${memberSince} · ${memberNo}`;
     if (ptsEl) ptsEl.textContent = points.toLocaleString("en-US");
-    if (subEl) subEl.textContent = toPlatinum === 0 ? "Platinum Tier Achieved!" : `points · ${toPlatinum.toLocaleString("en-US")} more for Platinum before 31 Dec`;
+    if (subEl) subEl.textContent = `points · ${nextLabel}`;
     if (pctEl) pctEl.textContent = `${pct}%`;
     if (ringEl) ringEl.setAttribute("stroke-dashoffset", String(Math.round(201 * (1 - pct / 100))));
-    if (flightsEl) flightsEl.textContent = String(32 + APP_STATE.upcomingTrips.length);
-    if (prefsEl) prefsEl.textContent = `${APP_STATE.seatPref} · ${APP_STATE.mealPref.toLowerCase()}`;
+    if (flightsEl) flightsEl.textContent = String(flown.length);
+    if (prefsEl) prefsEl.textContent = `${data.seatPref} · ${data.mealPref.toLowerCase()}`;
+  }
+
+  function memberBenefits(acc) {
+    const list = ["Points on every booking", "Free economy seat choice on Flex and Comfort+", "Free seat changes in your cabin"];
+    if (acc.tier === "GOLD" || acc.tier === "PLATINUM") list.unshift("€12 off every booking");
+    return list;
   }
 
   document.getElementById("me-spend-points-btn")?.addEventListener("click", () => {
     const acc = typeof window.aerolinkGetCurrentAccount === "function" ? window.aerolinkGetCurrentAccount() : null;
-    const pts = acc ? acc.points : 42180;
+    const pts = Number(acc?.points) || 0;
     openModal(
-      "Spend AEROLINK Points",
+      "Spend AeroLink Points",
       `<div class="space-y-3">
         <div class="p-3 rounded-xl bg-surface-container-lowest text-xs flex justify-between">
           <span class="text-text-secondary">Available Balance</span>
           <strong class="text-text-primary">${pts.toLocaleString("en-US")} pts</strong>
         </div>
-        <button type="button" data-redeem-pts="2500" data-redeem-label="Pier D Lounge Pass" class="w-full p-3.5 rounded-2xl border border-border-hairline hover:border-primary flex justify-between items-center text-left">
-          <div><div class="text-sm font-bold text-text-primary">Pier D Lounge Access</div><div class="text-xs text-text-secondary">Single-visit entry + shower</div></div>
-          <span class="font-telemetry-mono-bold text-xs text-primary">2,500 pts</span>
-        </button>
         <button type="button" data-redeem-pts="5000" data-redeem-label="€25 Wallet Credit" class="w-full p-3.5 rounded-2xl border border-border-hairline hover:border-primary flex justify-between items-center text-left">
-          <div><div class="text-sm font-bold text-text-primary">€25 AEROLINK Wallet Credit</div><div class="text-xs text-text-secondary">Instant top-up for any flight</div></div>
+          <div><div class="text-sm font-bold text-text-primary">€25 AeroLink Wallet Credit</div><div class="text-xs text-text-secondary">Instant top-up for any flight</div></div>
           <span class="font-telemetry-mono-bold text-xs text-primary">5,000 pts</span>
         </button>
       </div>`
     );
 
     document.querySelectorAll("[data-redeem-pts]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const cost = Number(btn.getAttribute("data-redeem-pts"));
         const label = btn.getAttribute("data-redeem-label");
         if (pts < cost) {
           showToast("Not enough points for this reward");
           return;
         }
-        if (typeof window.aerolinkUpdateAccountData === "function") {
-          window.aerolinkUpdateAccountData((a) => {
-            a.points = Math.max(0, (a.points || 0) - cost);
-          });
-        }
-        if (cost === 5000) APP_STATE.walletBalance += 25;
+        btn.disabled = true;
+        const saved = await save("/api/me/redeem");
+        btn.disabled = false;
+        if (!saved) return;
         renderTripsHome();
         renderMeProfile();
         closeModal();
@@ -1645,25 +1897,17 @@
       const key = btn.getAttribute("data-me-setting");
       if (key === "passport") {
         openModal(
-          "Passport & Documents",
-          `<div class="space-y-3 text-xs">
-            <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between">
-              <span class="font-bold text-emerald-600 dark:text-emerald-400">NL Passport NX4•••21</span>
-              <span>Verified</span>
-            </div>
-            <p class="text-text-secondary">Expires 18 Aug 2031 · Biometric fast-track enabled.</p>
-          </div>`
+          "Passport and documents",
+          `<p class="text-sm text-text-secondary leading-relaxed">AeroLink does not store passport details. Bring your passport or ID to the airport.</p>`
         );
       } else if (key === "payments") {
         openModal(
-          "Saved Payment Methods",
+          "Payment methods",
           `<div class="space-y-3 text-xs">
             <div class="p-3.5 rounded-2xl bg-surface-container-lowest border border-border-hairline flex justify-between">
-              <strong>Mastercard •••• 4291</strong><span>Default · 04/29</span>
+              <strong>AeroLink Wallet</strong><span>€${traveller().walletBalance.toFixed(2)}</span>
             </div>
-            <div class="p-3.5 rounded-2xl bg-surface-container-lowest border border-border-hairline flex justify-between">
-              <strong>AEROLINK Wallet</strong><span>€${APP_STATE.walletBalance.toFixed(2)}</span>
-            </div>
+            <p class="text-text-secondary">Checkout is a demo, so there is no card to add.</p>
           </div>`
         );
       } else if (key === "prefs") {
@@ -1673,85 +1917,181 @@
             <div>
               <label class="block font-semibold mb-1">Seat Preference</label>
               <select id="modal-seat-pref" class="aero-input w-full rounded-xl px-3 py-2">
-                <option ${APP_STATE.seatPref === "Aisle" ? "selected" : ""}>Aisle</option>
-                <option ${APP_STATE.seatPref === "Window" ? "selected" : ""}>Window</option>
-                <option ${APP_STATE.seatPref === "Extra Legroom" ? "selected" : ""}>Extra Legroom</option>
+                <option ${traveller().seatPref === "Aisle" ? "selected" : ""}>Aisle</option>
+                <option ${traveller().seatPref === "Window" ? "selected" : ""}>Window</option>
+                <option ${traveller().seatPref === "Extra Legroom" ? "selected" : ""}>Extra Legroom</option>
               </select>
             </div>
             <div>
               <label class="block font-semibold mb-1">Meal Preference</label>
               <select id="modal-meal-pref" class="aero-input w-full rounded-xl px-3 py-2">
-                <option ${APP_STATE.mealPref === "Vegetarian" ? "selected" : ""}>Vegetarian</option>
-                <option ${APP_STATE.mealPref === "Standard" ? "selected" : ""}>Standard</option>
-                <option ${APP_STATE.mealPref === "Halal" ? "selected" : ""}>Halal</option>
-                <option ${APP_STATE.mealPref === "Gluten-free" ? "selected" : ""}>Gluten-free</option>
+                <option ${traveller().mealPref === "Vegetarian" ? "selected" : ""}>Vegetarian</option>
+                <option ${traveller().mealPref === "Standard" ? "selected" : ""}>Standard</option>
+                <option ${traveller().mealPref === "Halal" ? "selected" : ""}>Halal</option>
+                <option ${traveller().mealPref === "Gluten-free" ? "selected" : ""}>Gluten-free</option>
               </select>
             </div>
             <button id="modal-save-prefs" type="button" class="w-full py-2.5 rounded-xl bg-[#246bfd] text-white font-bold">Save Preferences</button>
           </div>`
         );
-        document.getElementById("modal-save-prefs")?.addEventListener("click", () => {
-          APP_STATE.seatPref = document.getElementById("modal-seat-pref")?.value || "Aisle";
-          APP_STATE.mealPref = document.getElementById("modal-meal-pref")?.value || "Vegetarian";
+        document.getElementById("modal-save-prefs")?.addEventListener("click", async () => {
+          const seatPref = document.getElementById("modal-seat-pref").value;
+          const mealPref = document.getElementById("modal-meal-pref").value;
+          if (!(await save("/api/me/preferences", { seatPref, mealPref }))) return;
           renderMeProfile();
           closeModal();
           showToast("Travel preferences updated");
         });
+      } else if (key === "password") {
+        openPasswordModal();
       } else if (key === "notifications") {
-        openModal(
-          "Notification Channels",
-          `<div class="space-y-3 text-xs">
-            <label class="flex items-center justify-between p-3 rounded-xl bg-surface-container-lowest"><span>Gate changes &amp; boarding alerts</span><input type="checkbox" checked /></label>
-            <label class="flex items-center justify-between p-3 rounded-xl bg-surface-container-lowest"><span>Flight delay radar updates</span><input type="checkbox" checked /></label>
-            <label class="flex items-center justify-between p-3 rounded-xl bg-surface-container-lowest"><span>Baggage belt arrival scans</span><input type="checkbox" checked /></label>
-          </div>`
-        );
+        openNotificationsModal();
       } else if (key === "benefits") {
         openModal(
-          "AEROLINK Gold Benefits (6 Active)",
-          `<ul class="space-y-2 text-xs text-text-secondary">
-            <li class="flex items-center gap-2"><span class="material-symbols-outlined text-amber-500 text-sm">check_circle</span> Complimentary Gold Lounge access</li>
-            <li class="flex items-center gap-2"><span class="material-symbols-outlined text-amber-500 text-sm">check_circle</span> Priority security &amp; Zone 2 boarding</li>
-            <li class="flex items-center gap-2"><span class="material-symbols-outlined text-amber-500 text-sm">check_circle</span> Extra 23kg checked baggage</li>
-            <li class="flex items-center gap-2"><span class="material-symbols-outlined text-amber-500 text-sm">check_circle</span> €12 instant Gold discount per booking</li>
-            <li class="flex items-center gap-2"><span class="material-symbols-outlined text-amber-500 text-sm">check_circle</span> Free seat selection on Flex+ fares</li>
-            <li class="flex items-center gap-2"><span class="material-symbols-outlined text-amber-500 text-sm">check_circle</span> 25% bonus points on every sector</li>
-          </ul>`
+          "Member benefits",
+          `<ul class="space-y-2 text-sm text-text-secondary">${memberBenefits(getAccount())
+            .map((b) => `<li class="flex items-center gap-2"><span class="material-symbols-outlined text-amber-500 text-sm">check_circle</span> ${escapeHtml(b)}</li>`)
+            .join("")}</ul>`
         );
       }
     });
   });
 
-  // ================= SYNC WITH AUTH & VIEW LIFECYCLE =================
-  function hydrateAllViews() {
-    renderTripsHome();
-    renderSearchStep();
-    renderBoardingPass();
-    renderBagScanTimeline();
-    renderAirportTab("gate");
-    renderMeProfile();
-    renderPartnerFleetGalleries();
-    startRadarLoop();
+  function openPasswordModal() {
+    openModal(
+      "Change password",
+      `<form id="change-password-form" class="space-y-3 text-sm">
+        <label class="block font-semibold text-text-primary" for="password-current">Current password</label>
+        <input id="password-current" type="password" autocomplete="current-password" required class="aero-input w-full rounded-xl px-3.5 py-2.5" />
+        <label class="block font-semibold text-text-primary" for="password-next">New password</label>
+        <input id="password-next" type="password" autocomplete="new-password" required class="aero-input w-full rounded-xl px-3.5 py-2.5" />
+        <p class="text-xs text-text-secondary">Use 8 or more characters with an uppercase letter and a number. Your other devices are signed out.</p>
+        <p id="change-password-error" class="text-red-500" role="alert"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#246bfd] text-white font-semibold">Save password</button>
+      </form>`
+    );
+    document.getElementById("change-password-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const button = e.target.querySelector("button");
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        await window.aerolinkApi.post("/api/me/password", {
+          current: document.getElementById("password-current").value,
+          next: document.getElementById("password-next").value
+        });
+        closeModal();
+        showToast("Password changed");
+      } catch (error) {
+        const box = document.getElementById("change-password-error");
+        if (box) box.textContent = error.message;
+      }
+      button.disabled = false;
+    });
   }
 
-  window.addEventListener("aerolink-auth-login", hydrateAllViews);
+  // ================= SYNC WITH AUTH & VIEW LIFECYCLE =================
+  function renderView(viewKey) {
+    renderTripBar(viewKey);
+    if (viewKey === "trips") renderTripsHome();
+    else if (viewKey === "book") {
+      // Carry on where the booking was left; after a finished one, start a new search.
+      const open = document.querySelector(".book-step:not(.hidden)")?.id.replace("book-step-", "");
+      showBookStep(!open || open === "booked" ? "search" : open);
+    }
+    else if (viewKey === "seats") openActiveSeatView();
+    else if (viewKey === "pass") renderBoardingPass();
+    else if (viewKey === "track") startRadarLoop();
+    else if (viewKey === "bags") renderBagScanTimeline();
+    else if (viewKey === "airport") renderAirportView();
+    else if (viewKey === "experience") renderPartnerFleetGalleries();
+    else if (viewKey === "me") renderMeProfile();
+  }
+
+  function hydrateActiveView(e) {
+    const defaultView = e?.detail?.defaultView;
+    if (defaultView) {
+      renderView(defaultView);
+      return;
+    }
+    const visibleView = document.querySelector(".app-view:not(.hidden)");
+    const idMap = {
+      "view-trips": "trips",
+      "view-book": "book",
+      "view-seats": "seats",
+      "view-pass": "pass",
+      "view-track": "track",
+      "view-bags": "bags",
+      "view-airport": "airport",
+      "view-experience": "experience",
+      "view-me": "me"
+    };
+    const key = visibleView ? idMap[visibleView.id] : "";
+    if (key) renderView(key);
+  }
+
+  window.addEventListener("aerolink-auth-login", (e) => {
+    renderNotifBadges();
+    hydrateActiveView(e);
+  });
   window.addEventListener("aerolink-airlines-updated", () => {
     renderPartnerFleetGalleries();
     const bookResultsEl = document.getElementById("book-step-results");
     if (bookResultsEl && !bookResultsEl.classList.contains("hidden")) renderResultsStep();
   });
   window.addEventListener("aerolink-view-change", (e) => {
-    const v = e.detail?.view;
-    if (v === "trips") renderTripsHome();
-    if (v === "book") renderSearchStep();
-    if (v === "pass") renderBoardingPass();
-    if (v === "track") startRadarLoop();
-    if (v === "bags") renderBagScanTimeline();
-    if (v === "airport") renderAirportTab("gate");
-    if (v === "experience") renderPartnerFleetGalleries();
-    if (v === "me") renderMeProfile();
+    renderView(e.detail?.view);
   });
 
-  // Hydrate immediately if already logged in on boot
-  hydrateAllViews();
+  // ================= HOOKS FOR THE WEBSITE AND LOGIN =================
+  // Screens that describe a booked flight need one. Without it, show Trips and say why.
+  window.aerolinkViewGuard = (view) => {
+    if (!["seats", "airport", "pass", "track", "bags"].includes(view) || activeTrip()) return view;
+    showToast("Book a flight first. Then you can open this for your trip.");
+    return "trips";
+  };
+
+  // Continue what the visitor was doing on the website before logging in.
+  window.aerolinkApplyIntent = (intent) => {
+    const q = intent.search;
+    if (q) {
+      const codes = DESTINATIONS.map((d) => d.code);
+      if (codes.includes(q.from) && codes.includes(q.to) && q.from !== q.to) {
+        APP_STATE.fromCode = q.from;
+        APP_STATE.toCode = q.to;
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(q.date)) selectDate(q.date);
+      APP_STATE.travellers = Math.min(6, Math.max(1, Number(q.travellers) || 1));
+      window.aerolinkSwitchView("book");
+      showBookStep("results");
+    } else if (intent.view) {
+      window.aerolinkSwitchView(intent.view);
+    }
+  };
+
+  // Read-only booking facts for the public website.
+  window.aerolinkBooking = {
+    destinations: DESTINATIONS,
+    minDate: MIN_DATE,
+    maxDate: MAX_DATE,
+    defaultDate: DEFAULT_DATE,
+    formatDate: core.formatDate,
+    durationLabel: core.durationLabel,
+    safeImage: safeFleetImg,
+    dateFare: (from, to, iso) => core.dateFare(from, to, iso, "Eco", getAirlineList()),
+    lowestFare: (from, to, days) => {
+      const airlines = getAirlineList();
+      let best = null;
+      for (let i = 0; i < days; i++) {
+        const date = core.addDays(MIN_DATE, i);
+        const fare = core.dateFare(from, to, date, "Eco", airlines);
+        if (!best || fare < best.fare) best = { date, fare };
+      }
+      return best;
+    }
+  };
+
+  // Hydrate active view immediately if already logged in on boot
+  if (getAccount()) renderNotifBadges();
+  hydrateActiveView();
 })();

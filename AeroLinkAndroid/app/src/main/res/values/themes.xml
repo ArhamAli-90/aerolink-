@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AeroLink" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/aero_blue</item>
+        <item name="android:statusBarColor">@color/aero_surface_light</item>
+        <item name="android:navigationBarColor">@color/aero_surface_light</item>
+    </style>
+
+    <style name="Theme.AeroLink.Splash" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/aero_obsidian</item>
+        <item name="android:statusBarColor">@color/aero_obsidian</item>
+        <item name="android:navigationBarColor">@color/aero_obsidian</item>
+    </style>
+</resources>

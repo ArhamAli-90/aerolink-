@@ -1,0 +1,818 @@
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Segoe UI"), local("Arial"), local("Helvetica Neue");
+  font-weight: 100 900;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent auth-gate flash on reload when an active session is already stored */
+html.aerolink-has-session #auth-gate {
+  display: none !important;
+}
+
+button, a, [role="button"], input, select {
+  touch-action: manipulation;
+}
+
+body {
+  overscroll-behavior: none;
+  background-color: var(--body-bg, #f4f6fb);
+  color: var(--text-main, #000000);
+  font-family: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 18px;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 144, 161, 0.35);
+  border-radius: 9999px;
+}
+
+/* ================= THEME TOKENS: CRISP LIGHT (DEFAULT) vs AERO OBSIDIAN DARK ================= */
+:root {
+  --body-bg: #f3f5f9;
+  --bg-dim: #eef1f7;
+  --cockpit-bg: rgba(255, 255, 255, 0.92);
+  --elevated-bg: #ffffff;
+  --card-bg: #ffffff;
+  --card-container: #ffffff;
+  --card-low: #f8fafc;
+  --card-low-70: rgba(248, 250, 252, 0.70);
+  --card-lowest: #f1f4f9;
+  --card-lowest-85: rgba(241, 244, 249, 0.85);
+  --card-high: #eef2f7;
+  --card-highest: #e2e8f0;
+  --card-variant: #e2e8f0;
+  --card-variant-50: rgba(226, 232, 240, 0.50);
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --text-primary: #000000;
+  --text-main: #000000;
+  --text-secondary: #525e70;
+  --text-muted: #64748b;
+  --text-subtle: #334155;
+  --border-hairline: rgba(15, 23, 42, 0.08);
+  --border-subtle: #cbd5e1;
+  --border-variant: #e2e8f0;
+  --telemetry-muted: #246bfd;
+  --panel-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08), 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+  --aero-blue: #246bfd;
+}
+
+html.dark {
+  --body-bg: #08090c;
+  --bg-dim: #0d0f14;
+  --cockpit-bg: rgba(14, 15, 20, 0.88);
+  --elevated-bg: #13151b;
+  --card-bg: #13151b;
+  --card-container: #171922;
+  --card-low: #171922;
+  --card-low-70: rgba(23, 25, 34, 0.70);
+  --card-lowest: #1b1e28;
+  --card-lowest-85: rgba(27, 30, 40, 0.85);
+  --card-high: #20232f;
+  --card-highest: #272b39;
+  --card-variant: #272b39;
+  --card-variant-50: rgba(39, 43, 57, 0.50);
+  --glass-bg: rgba(18, 20, 27, 0.82);
+  --text-primary: #ffffff;
+  --text-main: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-subtle: #d4d4d8;
+  --border-hairline: rgba(255, 255, 255, 0.11);
+  --border-subtle: #52525b;
+  --border-variant: #27272a;
+  --telemetry-muted: #38bdf8;
+  --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -18px rgba(0, 0, 0, 0.85);
+}
+
+html.dark body {
+  background-color: #08090c;
+}
+
+html.dark body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 18% 0%, rgba(56, 189, 248, 0.11) 0%, transparent 65%),
+    radial-gradient(ellipse 65% 45% at 85% 10%, rgba(251, 191, 36, 0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 50% at 50% 100%, rgba(36, 107, 253, 0.09) 0%, transparent 70%);
+}
+
+/* Signature Obsidian Hero Cards (stay dark obsidian in both themes, matching UI reference) */
+.obsidian-card {
+  background: linear-gradient(155deg, #11131a 0%, #090a0f 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 48px -18px rgba(5, 8, 17, 0.65);
+}
+
+html.dark .obsidian-card {
+  background: linear-gradient(150deg, #181a23 0%, #0e0f15 100%);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 24px 52px -16px rgba(0, 0, 0, 0.85);
+}
+
+.app-card {
+  background-color: var(--elevated-bg);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--panel-shadow);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+html.dark .app-card {
+  background: linear-gradient(170deg, rgba(25, 27, 35, 0.94) 0%, rgba(16, 17, 23, 0.97) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.app-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(36, 107, 253, 0.35);
+  box-shadow: 0 18px 38px -14px rgba(36, 107, 253, 0.16);
+}
+
+html.dark .app-card-interactive:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 20px 42px -14px rgba(56, 189, 248, 0.18);
+}
+
+.hud-glass {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.14);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+html.dark .hud-glass {
+  background: rgba(18, 20, 27, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 45px -15px rgba(0, 0, 0, 0.78);
+}
+
+/* ================= SLEEK JET POINTER & CONTRAIL AURA CURSOR ================= */
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor *,
+  html.has-custom-cursor *::before,
+  html.has-custom-cursor *::after,
+  body.has-custom-cursor,
+  body.has-custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+.aero-cursor-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99999;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+/* Custom In-DOM Dropdown Menu (prevents OS select popup from overriding custom cursor) */
+.aero-select-wrap {
+  position: relative;
+}
+
+.aero-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 120;
+  background-color: var(--elevated-bg, #ffffff);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 20px 42px -12px rgba(15, 23, 42, 0.22);
+  border-radius: 16px;
+  padding: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  animation: viewEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+html.dark .aero-select-menu {
+  background: linear-gradient(170deg, rgba(28, 31, 41, 0.98) 0%, rgba(18, 20, 27, 0.99) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.85);
+}
+
+body.has-custom-cursor .aero-cursor-layer.is-visible {
+  opacity: 1;
+}
+
+.aero-cursor-aura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(36, 107, 253, 0.22) 0%, rgba(6, 182, 212, 0.08) 55%, rgba(6, 182, 212, 0) 100%);
+  border: 1px solid rgba(36, 107, 253, 0.22);
+  transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), height 0.22s cubic-bezier(0.16, 1, 0.3, 1), margin 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  will-change: transform;
+}
+
+.aero-cursor-aura.is-hover {
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  margin-top: -20px;
+  border-color: rgba(36, 107, 253, 0.45);
+  background: radial-gradient(circle, rgba(36, 107, 253, 0.28) 0%, rgba(6, 182, 212, 0.12) 60%, rgba(6, 182, 212, 0) 100%);
+}
+
+.aero-cursor-aura.is-down {
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-color: #06b6d4;
+}
+
+.aero-cursor-aura.is-text {
+  opacity: 0;
+}
+
+.aero-cursor-plane {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: -3px;
+  margin-top: -3px;
+  color: #246bfd;
+  filter: drop-shadow(0 3px 8px rgba(36, 107, 253, 0.42));
+  transition: color 0.18s ease, opacity 0.15s ease, filter 0.18s ease;
+  will-change: transform;
+}
+
+html.dark .aero-cursor-plane {
+  color: #38bdf8;
+  filter: drop-shadow(0 3px 10px rgba(56, 189, 248, 0.55));
+}
+
+.aero-cursor-plane.is-hover {
+  color: #0ea5e9;
+  filter: drop-shadow(0 4px 12px rgba(36, 107, 253, 0.65));
+}
+
+.aero-cursor-plane.is-text {
+  opacity: 0;
+}
+
+.aero-cursor-ibeam {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 18px;
+  margin-left: -1px;
+  margin-top: -9px;
+  border-radius: 2px;
+  background: #246bfd;
+  box-shadow: 0 0 8px rgba(36, 107, 253, 0.5);
+  opacity: 0;
+  transition: opacity 0.14s ease;
+  will-change: transform;
+}
+
+.aero-cursor-ibeam.is-text {
+  opacity: 1;
+}
+
+.aero-cursor-ripple {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  margin-top: -6px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(36, 107, 253, 0.65);
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.aero-cursor-ripple.is-rippling {
+  animation: cursorClickRipple 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cursorClickRipple {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* ================= CINEMATIC CURSOR-BURST & 2D SKY SPLASH ANIMATIONS ================= */
+@keyframes splashCursorGlide {
+  0% {
+    opacity: 0;
+    transform: translate(-38vw, 34vh) scale(0.7) rotate(-8deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  58% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.15) rotate(0deg);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.85) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -6px) scale(0.4);
+  }
+}
+
+@keyframes splashPortalExpand {
+  0%, 18% {
+    clip-path: circle(0% at 50% 50%);
+    opacity: 0.45;
+  }
+  68% {
+    clip-path: circle(140% at 50% 50%);
+    opacity: 1;
+  }
+  100% {
+    clip-path: circle(155% at 50% 50%);
+    opacity: 1;
+  }
+}
+
+@keyframes splashLogoLift {
+  0%, 22% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.72);
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.06);
+  }
+  80%, 100% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1);
+  }
+}
+
+@keyframes splashTitleRise {
+  0%, 38% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  74%, 100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splashPlaneCrossA {
+  0% {
+    opacity: 0;
+    transform: translate3d(-20vw, 12vh, 0) rotate(-14deg);
+  }
+  20% { opacity: 0.50; }
+  60% { transform: translate3d(14vw, -2vh, 0) rotate(-10deg); opacity: 0.55; }
+  100% {
+    opacity: 0;
+    transform: translate3d(52vw, -18vh, 0) rotate(-14deg);
+  }
+}
+
+@keyframes splashPlaneCrossB {
+  0% {
+    opacity: 0;
+    transform: translate3d(32vw, 18vh, 0) rotate(-162deg);
+  }
+  25% { opacity: 0.38; }
+  65% { transform: translate3d(-6vw, 4vh, 0) rotate(-158deg); opacity: 0.42; }
+  100% {
+    opacity: 0;
+    transform: translate3d(-44vw, -12vh, 0) rotate(-162deg);
+  }
+}
+
+@keyframes splashCloudFloat {
+  0%, 100% { transform: translate3d(-12px, 0px, 0); }
+  50% { transform: translate3d(16px, -6px, 0); }
+}
+
+.splash-cursor-entry {
+  animation: splashCursorGlide 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.splash-sky-stage {
+  animation: splashPortalExpand 1.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: clip-path, opacity;
+  transform: translateZ(0);
+}
+
+.splash-logo-lift {
+  animation: splashLogoLift 1.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.splash-title-rise {
+  animation: splashTitleRise 1.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.splash-plane-a {
+  animation: splashPlaneCrossA 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.splash-plane-b {
+  animation: splashPlaneCrossB 3.0s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.splash-cloud-drift {
+  animation: splashCloudFloat 4.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Realistic Tactile Button Shadows & Bluish Admin Accents */
+.aero-btn-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 24px -6px rgba(36, 107, 253, 0.48),
+    0 4px 10px -2px rgba(15, 23, 42, 0.22);
+  transition: transform 0.08s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+}
+
+.aero-btn-3d:active {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 12px -4px rgba(36, 107, 253, 0.42);
+}
+
+.aero-btn-surface {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 6px 16px -6px rgba(15, 23, 42, 0.14),
+    0 2px 5px -1px rgba(15, 23, 42, 0.08);
+  transition: transform 0.08s ease, box-shadow 0.1s ease, border-color 0.1s ease;
+}
+
+html.dark .aero-btn-surface {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 8px 20px -6px rgba(0, 0, 0, 0.65),
+    0 2px 6px -1px rgba(0, 0, 0, 0.45);
+}
+
+.aero-btn-surface:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.aero-btn-admin-bluish {
+  background: linear-gradient(135deg, rgba(147, 197, 253, 0.34) 0%, rgba(56, 189, 248, 0.26) 52%, rgba(36, 107, 253, 0.28) 100%);
+  color: #1d4ed8;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 8px 22px -6px rgba(56, 189, 248, 0.45),
+    0 3px 8px -2px rgba(36, 107, 253, 0.25);
+  transition: transform 0.08s ease, box-shadow 0.1s ease, filter 0.1s ease;
+}
+
+html.dark .aero-btn-admin-bluish {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28) 0%, rgba(96, 165, 250, 0.24) 52%, rgba(36, 107, 253, 0.35) 100%);
+  color: #bae6fd;
+  border: 1px solid rgba(125, 211, 252, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 10px 26px -6px rgba(56, 189, 248, 0.42),
+    0 4px 10px -2px rgba(0, 0, 0, 0.55);
+}
+
+.aero-btn-admin-bluish:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+@keyframes viewEnter {
+  from {
+    opacity: 0.94;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.view-enter {
+  animation: viewEnter 0.09s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes biometricScan {
+  0% { top: 14%; opacity: 0.3; }
+  50% { top: 82%; opacity: 1; }
+  100% { top: 14%; opacity: 0.3; }
+}
+
+.biometric-scan-line {
+  animation: biometricScan 1.15s ease-in-out infinite;
+}
+
+/* 3D Boarding Pass Flip */
+.pass-flip-scene {
+  perspective: 1400px;
+}
+
+.pass-flip-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pass-flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.pass-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pass-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Perforated Ticket Cutout */
+.ticket-perforated {
+  position: relative;
+  border-top: 2px dashed rgba(148, 163, 184, 0.38);
+}
+
+.ticket-perforated::before,
+.ticket-perforated::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: var(--body-bg, #f3f5f9);
+  border: 1px solid var(--border-hairline);
+}
+
+.ticket-perforated::before {
+  left: -30px;
+}
+
+.ticket-perforated::after {
+  right: -30px;
+}
+
+/* Animated Radar Path & Pulse */
+@keyframes flightDashFlow {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+.radar-dash-flow {
+  stroke-dasharray: 5 5;
+  animation: flightDashFlow 1.4s linear infinite;
+}
+
+@keyframes radarPing {
+  0% { transform: scale(0.75); opacity: 0.75; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+.radar-beacon-ring {
+  transform-origin: center;
+  animation: radarPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* 3D Radar Globe & Schiphol Architectural Terminal Styling */
+.radar-3d-shell {
+  perspective: 900px;
+}
+
+.schiphol-map-shell,
+.schiphol-map-shell * {
+  font-family: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif !important;
+}
+
+.schiphol-zone {
+  transition: opacity 0.3s ease, filter 0.3s ease, stroke 0.3s ease;
+}
+
+.schiphol-zone.is-highlighted {
+  filter: drop-shadow(0 8px 18px rgba(36, 107, 253, 0.16));
+}
+
+/* Fare Chart Bar Animation */
+@keyframes fareBarGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.fare-chart-bar {
+  transform-origin: bottom;
+  animation: fareBarGrow 0.14s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Seat Pop */
+@keyframes seatSelectPop {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.seat-selected-pop {
+  animation: seatSelectPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ================= SCROLL CANVAS & REVEAL SUITE ================= */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-on-scroll.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.delay-100 { transition-delay: 100ms; }
+.delay-150 { transition-delay: 150ms; }
+.delay-200 { transition-delay: 200ms; }
+.delay-300 { transition-delay: 300ms; }
+
+@keyframes growBarUp {
+  0% { transform: scaleY(0); opacity: 0; }
+  60% { opacity: 0.9; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+.throughput-bar {
+  transform: scaleY(0);
+  transform-origin: bottom;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.animate-bar-grow {
+  animation: growBarUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-scrim {
+  background: linear-gradient(to bottom, rgba(248, 250, 252, 0.32) 0%, rgba(248, 250, 252, 0) 35%, rgba(248, 250, 252, 0) 70%, rgba(248, 250, 252, 0.55) 100%);
+  transition: background 0.3s ease;
+}
+
+html.dark .hero-scrim {
+  background: linear-gradient(to bottom, rgba(4, 7, 18, 0.55) 0%, rgba(4, 7, 18, 0) 35%, rgba(5, 8, 17, 0.70) 100%);
+}
+
+.hero-title-gradient {
+  background-image: linear-gradient(90deg, #0f172a 0%, #1d4ed8 55%, #0284c7 100%);
+  filter: drop-shadow(0 8px 26px rgba(255, 255, 255, 0.65));
+}
+
+html.dark .hero-title-gradient {
+  background-image: linear-gradient(90deg, #F4F8FF 0%, #dbe1ff 50%, #4cd7f6 100%);
+  filter: drop-shadow(0 10px 35px rgba(3, 6, 18, 0.85));
+}
+
+.hero-subtitle-tone {
+  color: #334155;
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.75);
+}
+
+html.dark .hero-subtitle-tone {
+  color: #c2c6d8;
+  text-shadow: 0 4px 20px rgba(3, 6, 18, 0.9);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================= INPUT & PORTAL UTILITIES ================= */
+.aero-input {
+  background-color: #f8fafc;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  transition: border-color 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+}
+
+.aero-input::placeholder {
+  color: #94a3b8;
+}
+
+.aero-input:focus {
+  outline: none;
+  border-color: #246bfd;
+  box-shadow: 0 0 0 3px rgba(36, 107, 253, 0.16);
+  background-color: #ffffff;
+}
+
+html.dark .aero-input {
+  background-color: #080d1a;
+  color: #f4f8ff;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+html.dark .aero-input::placeholder {
+  color: #475569;
+}
+
+html.dark .aero-input:focus {
+  border-color: #246bfd;
+  box-shadow: 0 0 0 3px rgba(36, 107, 253, 0.25);
+  background-color: #0b1122;
+}
+
+.login-grid-bg {
+  background-image:
+    radial-gradient(circle at 18% 18%, rgba(36, 107, 253, 0.10) 0%, transparent 45%),
+    radial-gradient(circle at 82% 80%, rgba(6, 182, 212, 0.08) 0%, transparent 45%),
+    linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+html.dark .login-grid-bg {
+  background-image:
+    radial-gradient(circle at 18% 18%, rgba(36, 107, 253, 0.20) 0%, transparent 45%),
+    radial-gradient(circle at 82% 80%, rgba(6, 182, 212, 0.14) 0%, transparent 45%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+.portal-fade-in {
+  animation: viewEnter 0.09s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-on-scroll {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .throughput-bar,
+  .fare-chart-bar {
+    transform: scaleY(1) !important;
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .splash-orbit-slow,
+  .splash-orbit-rev,
+  .radar-dash-flow,
+  .radar-beacon-ring,
+  .biometric-scan-line {
+    animation: none !important;
+  }
+  .aero-cursor-layer {
+    display: none !important;
+  }
+}

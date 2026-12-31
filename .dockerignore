@@ -1,0 +1,13 @@
+# Only what the server needs. Notes, the local database and the Android project stay out.
+*
+!*.html
+!*.js
+!*.css
+!manifest.json
+!frames
+!images
+!icons
+!backend
+backend/data
+backend/out
+backend/test

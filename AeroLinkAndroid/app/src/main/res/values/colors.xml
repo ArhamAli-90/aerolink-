@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aero_blue">#14213A</color>
+    <color name="aero_obsidian">#0B111D</color>
+    <color name="aero_surface_light">#F4F3F0</color>
+    <color name="aero_white">#FFFFFF</color>
+</resources>

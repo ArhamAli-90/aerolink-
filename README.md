@@ -4,17 +4,32 @@ Interactive aviation and flight operations portal built around a 118-frame scrol
 
 ## Project Structure
 
-- `index.html` — Application shell, auth portal, booking flows, live tracking, baggage timeline, boarding pass, and operations consoles
+- `index.html` — Public website, login/signup and the passenger app
+- `admin.html`, `security.html` — Staff consoles, opened from the same login
+- `public-site.js`, `public-site.css` — Public website
+- `booking-core.js` — Fares, flights, seats and trip rules (`node --test tests/booking-core.test.js`)
+- `docs/` — Requirements, architecture and QA report
 - `styles.css` — Light and luxury-carbon dark theme styles, animations, custom cursor styling, and custom dropdown UI
 - `script.js` — Scroll-synchronized 118-frame `<canvas>` flight engine, atmospheric particle effects, and theme management
-- `auth-portal.js` — Client-side demo account authentication, sign-up/profile workflows, and role-based dashboard routing
-- `aerolink-app.js` — Interactive trip cards, flight search/booking, seat selector, live flight progress, baggage scan simulation, and airport navigation
+- `auth-portal.js` — Login, signup and staff screens; the server checks every permission
+- `aerolink-app.js`, `app-screens.css` — Signed-in screens: trip plan, booking, seat, bag, gate, boarding pass and flight
 - `images/airlines/` — Real commercial aircraft imagery
 - `frames/` — 118 sequential JPEG frames (`1920x1080`)
 - `vercel.json` — Edge CDN cache headers (`immutable` caching for `/frames/*`) and clean static routing for Vercel
-- `Main.java` — Zero-dependency Java 8+ local HTTP server for running locally
+- `api.js`, `boot.js` — Calls to the server, and the first paint
+- `world-clock.js`, `world-clock.css` — World time dial
+- `backend/` — Java server and SQL database (H2)
+- `start-server.bat` — Builds and starts everything
+- `Dockerfile`, `fly.toml` — Deploy files for Fly.io
+
+## Android app
+
+Open the `AeroLinkAndroid` folder in Android Studio and follow `AeroLinkAndroid/README-ANDROID-STUDIO.md`.
+The app's look is in `app-mobile.css`. Preview it in a browser with `http://localhost:8080/?app=1`.
 
 ## Deploy on Vercel
+
+Vercel hosts only the website files. Login and booking need the Java server, which Vercel cannot run.
 
 1. Import this repository (`ArhamAli-90/aerolink-`) in the [Vercel Dashboard](https://vercel.com/new).
 2. Keep **Framework Preset** as **Other** and **Root Directory** as `./` (no build command required — static assets are served directly from root).
@@ -28,9 +43,42 @@ npx vercel --prod
 
 ## Run Locally (Java)
 
-```bash
-javac Main.java
-java Main
-```
+Double-click `start-server.bat`. It needs Java 21 (free from https://adoptium.net), builds the backend and
+opens the site at `http://localhost:8080`. The database is created in `backend/data/` on the first start.
 
-Then open `http://localhost:8080`.
+The first local start creates an administrator (`Config.java`) and demo data (`Seed.java`).
+
+## Run on a public server
+
+The Java server delivers both the website and the API. Set these environment variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `AEROLINK_ORIGIN` | The site's address, for example `https://aerolink.example`. Turns on public mode |
+| `AEROLINK_ADMIN_PASSWORD` | Password for the first administrator, 12+ characters. Required in public mode |
+| `AEROLINK_TRUST_PROXY` | `true` when an HTTPS proxy sits in front of the server |
+| `AEROLINK_CLIENT_IP_HEADER` | Header in which the host sends the visitor's address. `Fly-Client-IP` on Fly.io |
+| `AEROLINK_DB` | Database file. Must be on a disk that survives restarts |
+| `PORT` | Port, 8080 by default |
+
+## Deploy on Fly.io
+
+`Dockerfile` and `fly.toml` are ready. The free plan needs a card and covers $5 of usage a month. Above $5 the
+whole month is billed, so check the Billing page now and then.
+
+1. Install `flyctl` (https://fly.io/docs/flyctl/install) and run `fly auth login`.
+2. In `fly.toml`, put your own name in `app` and in `AEROLINK_ORIGIN`. The name must be free on Fly.io.
+3. Create the app: `fly apps create your-app-name`
+4. Choose the administrator password (12+ characters, an uppercase letter and a number):
+   `fly secrets set AEROLINK_ADMIN_PASSWORD="..."`
+5. Deploy one server: `fly deploy --ha=false`. Never run two: each would have its own database.
+
+The first administrator is created on the first start. Fly.io keeps daily copies of the disk for 5 days.
+
+## Tests
+
+```bash
+node --test tests/booking-core.test.js
+node --test backend/test/rules-parity.test.js
+node --test backend/test/api.test.js
+```

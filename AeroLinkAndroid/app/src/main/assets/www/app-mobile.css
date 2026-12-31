@@ -1,0 +1,112 @@
+/* The phone app's own look. Active only with html.aero-app (set in boot.js): inside the Android app,
+   as an installed web app, or with ?app=1 in a browser. The website is not affected. */
+
+.app-welcome { display: none; }
+
+html.aero-app {
+  --ink: #14213a; --brass: #a9803f; --brass-soft: #e9dcc3;
+  --body-bg: #f4f3f0; --bg-dim: #ecebe7; --cockpit-bg: #f4f3f0; --card-low: #f8f7f4; --card-lowest: #efede8;
+  --card-high: #ebe9e3; --card-highest: #dedbd3; --border-subtle: #cbc7bc; --border-variant: #dedbd3; --border-hairline: rgba(20, 33, 58, .1);
+  --text-primary: #14213a; --text-main: #14213a; --text-secondary: #5b6475; --panel-shadow: none;
+  --action: #14213a; --on-action: #fff; --accent: #8a6529;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+html.aero-app.dark {
+  --body-bg: #0b111d; --bg-dim: #0d1422; --cockpit-bg: #0b111d; --elevated-bg: #141d2e; --card-bg: #141d2e; --card-container: #18223570;
+  --card-low: #1a2437; --card-lowest: #1d283d; --card-high: #223049; --card-highest: #2b3a56;
+  --border-hairline: rgba(233, 220, 195, .13); --border-subtle: #46536c; --border-variant: #2b3a56;
+  --text-primary: #f5f1e8; --text-main: #f5f1e8; --text-secondary: #aab3c4; --action: #d9b878; --on-action: #14213a; --accent: #d9b878;
+}
+html.aero-app body { background: var(--body-bg); -webkit-user-select: none; user-select: none; }
+html.aero-app :is(input, textarea, dd) { -webkit-user-select: text; user-select: text; }
+html.aero-app.dark body::before { display: none; }
+
+/* Not part of the app: website sections, website links, intro, pointer effects, floating clock */
+html.aero-app :is(#splash-gate, #guest-nav, #guest-auth-pill, #world-clock, #aero-cursor-layer, #logout-btn, #nav-role-badge, #public-site > :not(.app-welcome)) { display: none !important; }
+html.aero-app a[href="index.html"]:not(.app-keep) { display: none !important; }
+
+/* ---------- Welcome ---------- */
+html.aero-app .app-welcome {
+  position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 28px 24px calc(28px + env(safe-area-inset-bottom)); color: #fff; background: #0b111d;
+}
+.app-welcome > img { position: absolute; inset: 0; width: 100%; height: 72%; object-fit: cover; object-position: 50% 50%; }
+.app-welcome::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(11, 17, 29, .45) 0, transparent 26%, rgba(11, 17, 29, .1) 38%, #0b111d 69%); }
+.app-welcome > :not(img) { position: relative; z-index: 2; }
+.app-welcome .app-brand { position: absolute; top: calc(28px + env(safe-area-inset-top)); left: 24px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.app-welcome h1 { margin: 0; font: 500 42px/1.08 "Noto Serif", Georgia, serif; letter-spacing: -.02em; }
+.app-welcome p { margin: 14px 0 28px; max-width: 34ch; font-size: 16px; line-height: 1.5; color: #c9d0dc; }
+.app-welcome button { min-height: 56px; border-radius: 16px; font-size: 16px; font-weight: 700; }
+.app-welcome .is-main { background: #e2c48a; color: #14213a; }
+.app-welcome .is-quiet { margin-top: 10px; border: 1px solid rgba(255, 255, 255, .32); color: #fff; }
+.app-welcome small { margin-top: 18px; font-size: 13px; text-align: center; color: #aab3c4; }
+
+/* ---------- Log in and sign up: a full page, not a card on a website ---------- */
+html.aero-app:not(.aerolink-has-session) body > header { display: none; }
+html.aero-app #auth-gate { align-items: flex-start; padding: calc(20px + env(safe-area-inset-top)) 8px 32px; background: var(--body-bg); }
+html.aero-app #auth-gate::before, html.aero-app #auth-gate::after { display: none; }
+html.aero-app #auth-gate .app-card { border: 0; background: transparent; box-shadow: none; padding: 16px; }
+html.aero-app .aero-input { background-color: var(--elevated-bg); border-color: var(--border-variant); color: var(--text-primary); }
+html.aero-app #auth-gate .aero-input { min-height: 54px; font-size: 16px; }
+
+/* ---------- Top bar ---------- */
+html.aero-app body > header { background: var(--body-bg); border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.aero-app #auth-user-cluster { border: 0; }
+html.aero-app #brand-home-btn > div { background: var(--action); color: var(--on-action); box-shadow: none; }
+html.aero-app #brand-home-btn svg { color: var(--on-action); }
+html.aero-app :is(#header-notif-btn, #nav-user-initials) { width: 40px; height: 40px; }
+html.aero-app #nav-user-initials { background: var(--card-highest); color: var(--text-primary); --tw-ring-color: transparent; }
+html.aero-app.dark .app-card:not(.plan-card) { background: var(--card-bg); }
+
+/* ---------- Tab bar, fixed to the bottom edge ---------- */
+html.aero-app #mobile-dock-nav {
+  left: 0; bottom: 0; width: 100%; max-width: none; transform: none; padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  border: 0; border-top: 1px solid var(--border-hairline); border-radius: 0; background: var(--elevated-bg); box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html.aero-app .dock-tab { min-height: 52px; gap: 3px; color: var(--text-secondary); }
+html.aero-app .dock-tab.text-primary { color: var(--accent); background: transparent; }
+html.aero-app .dock-tab svg { width: 24px; height: 24px; }
+html.aero-app .app-main { padding-bottom: 96px; }
+
+/* ---------- Shared: headings, buttons, cards ---------- */
+html.aero-app :is(.ui-head h2, #me-fullname, .plan-route h3, .plan-next strong, .bag-now h3, .staff-now strong) { font-family: "Noto Serif", Georgia, serif; font-weight: 500; letter-spacing: -.02em; }
+html.aero-app .ui-head h2 { font-size: 32px; }
+html.aero-app :is(.site-btn-primary, .app-view [class*="bg-[#246bfd]"], #auth-gate button[class*="bg-[#246bfd]"], #aero-modal-body [class*="bg-[#246bfd]"], .staff-buttons .is-main) { background-color: var(--action); border-color: var(--action); color: var(--on-action); box-shadow: none; }
+html.aero-app :is(#auth-gate, .app-view, #aero-modal-body) .text-primary { color: var(--accent); }
+html.aero-app .site-btn { min-height: 52px; border-radius: 16px; font-size: 15px; }
+html.aero-app .app-card { border-radius: 20px; box-shadow: none; }
+html.aero-app .app-view { animation-duration: .25s; }
+html.aero-app :is(.app-view, .dock-tab, .site-btn) button:active, html.aero-app .site-btn:active { opacity: .75; }
+html.aero-app :is(.staff-now:not(.is-calm), .bag-icon, .is-now > .plan-mark, .is-now > button > .plan-mark) { background: var(--action); color: var(--on-action); }
+html.aero-app .staff-now:not(.is-calm) p { color: inherit; }
+html.aero-app .is-now .plan-state { color: var(--accent); }
+html.aero-app :is(#trip-bar nav [aria-current], .staff-tabs [aria-selected="true"]) { border-bottom-color: var(--accent); }
+html.aero-app .book-progress .is-now { border-top-color: var(--accent); }
+
+/* ---------- Trip: the photo carries the route ---------- */
+html.aero-app .plan-card { border: 0; background: transparent; overflow: visible; }
+html.aero-app .plan-route {
+  position: relative; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 320px; padding: 22px 22px 58px; border-radius: 26px; overflow: hidden;
+  background: linear-gradient(180deg, transparent 28%, #0f1828 58%) , url("frames/ezgif-frame-100.jpg") 60% 0 / auto 200px no-repeat #0f1828;
+}
+html.aero-app .plan-route h3 { font-size: 32px; line-height: 1.12; color: #fff; }
+html.aero-app .plan-route p { color: #dfe4ec; }
+html.aero-app .plan-route > span { position: absolute; top: 18px; left: 18px; padding: 7px 12px; border-radius: 10px; background: rgba(11, 17, 29, .72); color: #f0d9ac; }
+html.aero-app .plan-next { position: relative; margin: -36px 12px 0; padding: 22px; border-radius: 22px; background: var(--elevated-bg); border: 1px solid var(--border-hairline); color: var(--text-primary); }
+html.aero-app .plan-next small { color: var(--accent); }
+html.aero-app .plan-next p { color: var(--text-secondary); }
+html.aero-app .plan-next .site-btn-light { width: 100%; background: var(--action); color: var(--on-action); }
+html.aero-app .plan-card h4 { margin: 30px 4px 6px; font-size: 18px; }
+html.aero-app .plan-steps { padding: 0 6px; border-radius: 22px; background: var(--elevated-bg); }
+html.aero-app .plan-steps button { min-height: 64px; }
+html.aero-app .plan-empty { background: var(--elevated-bg); }
+html.aero-app .trip-side .side-card, html.aero-app .trip-item { padding: 18px; }
+
+/* Dialogs rise from the bottom edge */
+@media (max-width: 700px) {
+  html.aero-app #aero-modal-backdrop { align-items: flex-end; padding: 0; }
+  html.aero-app #aero-modal-backdrop > * { width: 100%; max-width: none; border-radius: 26px 26px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)); animation: app-sheet .28s cubic-bezier(.2, .9, .25, 1); }
+}
+@keyframes app-sheet { from { transform: translateY(40%); } }
+@media (prefers-reduced-motion: reduce) { html.aero-app #aero-modal-backdrop > * { animation: none; } }

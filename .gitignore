@@ -1,6 +1,10 @@
 # Compiled Java artifacts
 *.class
 
+# Local handoff doc (contains test credentials/vault key)
+AEROLINK_PROJECT_HANDOFF.md
+AEROLINK_HANDOFF_SUMMARY.md
+
 # Local environment & secret files
 .env
 .env.*
@@ -19,3 +23,17 @@ node_modules/
 *.iml
 .DS_Store
 Thumbs.db
+
+# Java backend: build output and the live database
+backend/out/
+backend/data/
+
+# Android Studio / Gradle build outputs & signing keys
+AeroLinkAndroid/.gradle/
+AeroLinkAndroid/build/
+AeroLinkAndroid/app/build/
+AeroLinkAndroid/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore

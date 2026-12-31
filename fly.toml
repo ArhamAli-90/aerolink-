@@ -1,0 +1,33 @@
+# Change the name in both places before the first deploy. Steps are in README.md.
+app = "aerolink-change-me"
+primary_region = "fra"
+kill_signal = "SIGTERM"
+kill_timeout = 10
+
+[build]
+
+[env]
+  AEROLINK_ORIGIN = "https://aerolink-change-me.fly.dev"
+  AEROLINK_CLIENT_IP_HEADER = "Fly-Client-IP"
+
+# The database lives here and survives restarts and deploys.
+[mounts]
+  source = "aerolink_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 100
+    hard_limit = 200
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

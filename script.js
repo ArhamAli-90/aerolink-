@@ -3,7 +3,8 @@
   const htmlEl = document.documentElement;
   const themeToggleBtn = document.getElementById("theme-toggle-btn");
   const themeThumb = document.getElementById("theme-thumb");
-  const themeIcon = document.getElementById("theme-icon");
+  const themeSun = document.getElementById("theme-icon-sun");
+  const themeMoon = document.getElementById("theme-icon-moon");
 
   const savedTheme = localStorage.getItem("aerolink-theme") || "light";
 
@@ -11,21 +12,48 @@
     if (theme === "dark") {
       htmlEl.classList.add("dark");
       if (themeThumb) {
-        themeThumb.classList.remove("translate-x-7");
+        themeThumb.classList.remove("translate-x-6", "sm:translate-x-7", "translate-x-7");
         themeThumb.classList.add("translate-x-0");
       }
-      if (themeIcon) themeIcon.textContent = "dark_mode";
+      if (themeSun) themeSun.classList.add("hidden");
+      if (themeMoon) themeMoon.classList.remove("hidden");
     } else {
       htmlEl.classList.remove("dark");
       if (themeThumb) {
         themeThumb.classList.remove("translate-x-0");
-        themeThumb.classList.add("translate-x-7");
+        themeThumb.classList.add("translate-x-6", "sm:translate-x-7");
       }
-      if (themeIcon) themeIcon.textContent = "light_mode";
+      if (themeSun) themeSun.classList.remove("hidden");
+      if (themeMoon) themeMoon.classList.add("hidden");
     }
     localStorage.setItem("aerolink-theme", theme);
+    try {
+      if (window.AndroidNative && typeof window.AndroidNative.setStatusBarTheme === "function") {
+        window.AndroidNative.setStatusBarTheme(theme === "dark");
+      }
+    } catch (_) {}
     window.dispatchEvent(new CustomEvent("aerolink-theme-change", { detail: { theme } }));
   }
+
+  window.aerolinkHandleAndroidBack = function () {
+    const modal = document.getElementById("aero-modal-backdrop");
+    if (modal && !modal.classList.contains("hidden")) {
+      if (typeof window.aerolinkCloseModal === "function") window.aerolinkCloseModal();
+      return "handled";
+    }
+    const appShell = document.getElementById("app-shell");
+    if (appShell && !appShell.classList.contains("hidden")) {
+      const activeView = document.querySelector(".app-view:not(.hidden)");
+      const activeId = activeView ? activeView.id : "";
+      if (activeId && activeId !== "view-trips" && activeId !== "admin-console" && activeId !== "security-console") {
+        if (typeof window.aerolinkSwitchView === "function") {
+          window.aerolinkSwitchView("trips", true);
+          return "handled";
+        }
+      }
+    }
+    return "exit";
+  };
 
   applyTheme(savedTheme);
 
@@ -118,6 +146,11 @@
     }
   }, { passive: true });
 
+  // Single pooled ripple node prevents DOM creation/GC flicker on rapid clicks
+  const pooledRipple = document.createElement("span");
+  pooledRipple.className = "aero-cursor-ripple";
+  layer.appendChild(pooledRipple);
+
   document.addEventListener("pointerdown", (e) => {
     isDown = true;
     aura.classList.add("is-down");
@@ -125,12 +158,11 @@
       rafActive = true;
       requestAnimationFrame(renderCursor);
     }
-    const ripple = document.createElement("span");
-    ripple.className = "aero-cursor-ripple";
-    ripple.style.left = `${e.clientX}px`;
-    ripple.style.top = `${e.clientY}px`;
-    document.body.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 480);
+    pooledRipple.style.left = `${e.clientX}px`;
+    pooledRipple.style.top = `${e.clientY}px`;
+    pooledRipple.classList.remove("is-rippling");
+    void pooledRipple.offsetWidth;
+    pooledRipple.classList.add("is-rippling");
   }, { passive: true });
 
   document.addEventListener("pointerup", () => {
@@ -157,8 +189,6 @@
   window.addEventListener("aerolink-view-change", syncCursorAtPointer);
   window.addEventListener("aerolink-auth-login", syncCursorAtPointer);
   window.addEventListener("aerolink-cursor-sync", syncCursorAtPointer);
-  window.addEventListener("click", syncCursorAtPointer, { passive: true });
-  window.addEventListener("scroll", syncCursorAtPointer, { passive: true });
 })();
 
 // 1B2. CUSTOM IN-DOM SELECT DROPDOWNS (Keeps Jet Cursor active inside Admin, Security, & Modal dropdowns)
@@ -282,7 +312,7 @@
     const form = select.closest("form");
     if (form) {
       form.addEventListener("reset", () => {
-        setTimeout(syncLabelAndOptions, 0);
+        queueMicrotask(syncLabelAndOptions);
       });
     }
   }
@@ -301,88 +331,111 @@
   // Also automatically enhance dynamically injected modal selects
   const modalBody = document.getElementById("aero-modal-body");
   if (modalBody && typeof MutationObserver === "function") {
-    new MutationObserver(() => scanAndEnhance(modalBody)).observe(modalBody, { childList: true, subtree: true });
+    new MutationObserver(() => {
+      if (modalBody.querySelector("select")) scanAndEnhance(modalBody);
+    }).observe(modalBody, { childList: true, subtree: true });
   }
 })();
 
-// 1C. ANIMATED SPLASH / INTRO GATE (SCREEN 1)
+// 1C. CINEMATIC CURSOR-BURST & 2D SKY SPLASH GATE (SCREEN 1)
 (function initSplashGate() {
   const splash = document.getElementById("splash-gate");
   const fill = document.getElementById("splash-progress-fill");
   const skipBtn = document.getElementById("splash-skip-btn");
   const replayBtn = document.getElementById("replay-splash-btn");
+
   if (!splash) return;
 
-  let timerId = null;
+  let splashRafId = null;
+  let hideTimerId = null;
 
-  function dismissSplash() {
-    if (timerId) {
-      clearInterval(timerId);
-      timerId = null;
+  if (fill) {
+    fill.style.width = "100%";
+    fill.style.transformOrigin = "left center";
+    fill.style.transform = "scaleX(0)";
+  }
+
+  function dismissSplash(immediate = false) {
+    if (splashRafId) {
+      cancelAnimationFrame(splashRafId);
+      splashRafId = null;
     }
-    if (fill) fill.style.width = "100%";
+    if (hideTimerId) {
+      clearTimeout(hideTimerId);
+      hideTimerId = null;
+    }
+    if (fill) fill.style.transform = "scaleX(1)";
+    if (immediate) {
+      splash.classList.add("hidden", "opacity-0", "pointer-events-none");
+      window.dispatchEvent(new CustomEvent("aerolink-cursor-sync"));
+      return;
+    }
     splash.classList.add("opacity-0", "pointer-events-none");
     window.dispatchEvent(new CustomEvent("aerolink-cursor-sync"));
-    setTimeout(() => {
+    hideTimerId = setTimeout(() => {
       splash.classList.add("hidden");
+      hideTimerId = null;
       window.dispatchEvent(new CustomEvent("aerolink-cursor-sync"));
-    }, 420);
+    }, 280);
   }
 
-  function playSplash(durationMs) {
-    if (timerId) clearInterval(timerId);
-    splash.classList.remove("hidden", "opacity-0", "pointer-events-none");
-    let pct = 0;
-    if (fill) fill.style.width = "0%";
-    const stepMs = 40;
-    const increment = (100 / Math.max(durationMs, 400)) * stepMs;
-    timerId = setInterval(() => {
-      pct = Math.min(100, pct + increment);
-      if (fill) fill.style.width = `${pct.toFixed(0)}%`;
-      if (pct >= 100) {
-        dismissSplash();
-      }
-    }, stepMs);
+  function restartSplashAnimations() {
+    const els = Array.from(
+      splash.querySelectorAll(".splash-cursor-entry, .splash-sky-stage, .splash-logo-lift, .splash-title-rise")
+    );
+    els.forEach((el) => { el.style.animation = "none"; });
+    void splash.offsetWidth;
+    els.forEach((el) => { el.style.animation = ""; });
   }
 
-  if (skipBtn) skipBtn.addEventListener("click", dismissSplash);
-  if (replayBtn) replayBtn.addEventListener("click", () => playSplash(1600));
-
-  window.aerolinkReplaySplash = () => playSplash(1600);
-  window.aerolinkDismissSplash = dismissSplash;
-
-  // Auto-play crisp 1.4s intro on initial arrival
-  playSplash(1400);
-})();
-
-// 2. MULTI-COUNTRY LIVE DIGITAL CLOCKS (US, CA, DXB, SA)
-(function initAviationClocks() {
-  const clockUS = document.getElementById("clock-us");
-  const clockCA = document.getElementById("clock-ca");
-  const clockAE = document.getElementById("clock-ae");
-  const clockSA = document.getElementById("clock-sa");
-
-  const timeFormatOptions = {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false
-  };
-
-  function updateClocks() {
-    const now = new Date();
-    try {
-      if (clockUS) clockUS.textContent = new Intl.DateTimeFormat("en-US", { ...timeFormatOptions, timeZone: "America/New_York" }).format(now) + " EDT";
-      if (clockCA) clockCA.textContent = new Intl.DateTimeFormat("en-CA", { ...timeFormatOptions, timeZone: "America/Toronto" }).format(now) + " EDT";
-      if (clockAE) clockAE.textContent = new Intl.DateTimeFormat("en-GB", { ...timeFormatOptions, timeZone: "Asia/Dubai" }).format(now) + " GST";
-      if (clockSA) clockSA.textContent = new Intl.DateTimeFormat("en-GB", { ...timeFormatOptions, timeZone: "Asia/Riyadh" }).format(now) + " AST";
-    } catch (err) {
-      console.error("Timezone formatting error:", err);
+  function playSplash(durationMs, isReplay = false) {
+    if (splashRafId) {
+      cancelAnimationFrame(splashRafId);
+      splashRafId = null;
     }
+    if (hideTimerId) {
+      clearTimeout(hideTimerId);
+      hideTimerId = null;
+    }
+    document.documentElement.classList.remove("aerolink-splash-seen");
+    splash.classList.remove("hidden", "opacity-0", "pointer-events-none");
+    if (isReplay) restartSplashAnimations();
+    if (fill) fill.style.transform = "scaleX(0)";
+
+    const startTs = performance.now();
+    const totalMs = Math.max(durationMs, 400);
+
+    function step(now) {
+      const ratio = Math.min(1, (now - startTs) / totalMs);
+      if (fill) fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      if (ratio >= 1) {
+        dismissSplash(false);
+        return;
+      }
+      splashRafId = requestAnimationFrame(step);
+    }
+
+    splashRafId = requestAnimationFrame(step);
   }
 
-  updateClocks();
-  setInterval(updateClocks, 1000);
+  if (skipBtn) skipBtn.addEventListener("click", () => dismissSplash(true));
+  if (replayBtn) replayBtn.addEventListener("click", () => playSplash(1780, true));
+  document.querySelectorAll(".js-replay-splash").forEach((el) => {
+    el.addEventListener("click", () => playSplash(1780, true));
+  });
+
+  window.aerolinkReplaySplash = () => playSplash(1780, true);
+  window.aerolinkDismissSplash = () => dismissSplash(true);
+
+  // Play the opening once per browser session, so moving between pages is not delayed.
+  if (document.documentElement.classList.contains("aerolink-splash-seen")) {
+    dismissSplash(true);
+  } else {
+    playSplash(1780, false);
+  }
+  try {
+    sessionStorage.setItem("aerolink_splash_seen", "1");
+  } catch (_) {}
 })();
 
 // 3. 118-FRAME SCROLL-SYNCHRONIZED CINEMATIC AIRCRAFT & CLOUD CANVAS ENGINE
@@ -511,17 +564,23 @@
     rimOut: "rgba(240, 249, 255, 0)"
   };
 
-  const darkCloudSprites = [
-    createCloudSprite(104729, 560, 340, darkCloudPalette),
-    createCloudSprite(224737, 640, 380, darkCloudPalette),
-    createCloudSprite(350377, 500, 300, darkCloudPalette)
-  ];
+  let darkCloudSprites = null;
+  let lightCloudSprites = null;
+  let framesPreloaded = false;
 
-  const lightCloudSprites = [
-    createCloudSprite(104729, 560, 340, lightCloudPalette),
-    createCloudSprite(224737, 640, 380, lightCloudPalette),
-    createCloudSprite(350377, 500, 300, lightCloudPalette)
-  ];
+  function ensureCloudSprites() {
+    if (darkCloudSprites && lightCloudSprites) return;
+    darkCloudSprites = [
+      createCloudSprite(104729, 560, 340, darkCloudPalette),
+      createCloudSprite(224737, 640, 380, darkCloudPalette),
+      createCloudSprite(350377, 500, 300, darkCloudPalette)
+    ];
+    lightCloudSprites = [
+      createCloudSprite(104729, 560, 340, lightCloudPalette),
+      createCloudSprite(224737, 640, 380, lightCloudPalette),
+      createCloudSprite(350377, 500, 300, lightCloudPalette)
+    ];
+  }
 
   // Offscreen feather buffer for clean zoomed-out aircraft integration
   const aircraftBuffer = document.createElement("canvas");
@@ -569,7 +628,7 @@
       }
       const img = new Image();
       img.decoding = "async";
-      img.onload = () => {
+      const finalize = () => {
         loadedFlags[index] = true;
         loadedCount++;
         updatePreloadBadge();
@@ -577,6 +636,13 @@
           requestTick();
         }
         resolve();
+      };
+      img.onload = () => {
+        if (typeof img.decode === "function") {
+          img.decode().catch(() => {}).then(finalize);
+        } else {
+          finalize();
+        }
       };
       img.onerror = () => resolve();
       img.src = frameUrl(index);
@@ -614,12 +680,17 @@
     const backingW = Math.round(viewportWidth * dpr);
     const backingH = Math.round(viewportHeight * dpr);
 
-    canvas.width = backingW;
-    canvas.height = backingH;
+    // Only reset backing buffer when size actually changes (avoids black flash flicker)
+    if (canvas.width !== backingW || canvas.height !== backingH) {
+      canvas.width = backingW;
+      canvas.height = backingH;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    aircraftBuffer.width = backingW;
-    aircraftBuffer.height = backingH;
+    if (aircraftBuffer.width !== backingW || aircraftBuffer.height !== backingH) {
+      aircraftBuffer.width = backingW;
+      aircraftBuffer.height = backingH;
+    }
     actx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
@@ -811,6 +882,7 @@
   }
 
   function drawSwirlingClouds(p, isDark) {
+    ensureCloudSprites();
     const sprites = isDark ? darkCloudSprites : lightCloudSprites;
     const partT = smoothstep(0.0, 0.68, p);
     const cloudW = Math.max(viewportWidth * 0.56, 440);
@@ -1021,6 +1093,11 @@
   });
 
   window.__aerolinkRefreshCanvas = () => {
+    ensureCloudSprites();
+    if (!framesPreloaded) {
+      framesPreloaded = true;
+      preloadAllFrames();
+    }
     resizeCanvas();
     targetProgress = getScrollProgress();
     smoothProgress = targetProgress;
@@ -1032,9 +1109,21 @@
     requestTick();
   };
 
-  resizeCanvas();
-  preloadAllFrames();
-  renderLoop();
+  // Pre-warm frame 001 silently during idle time so Flight 3D opens with zero blank frame
+  const warmFirstFrame = () => {
+    loadSingleFrame(0);
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(warmFirstFrame, { timeout: 1800 });
+  } else {
+    setTimeout(warmFirstFrame, 1300);
+  }
+
+  // Defer heavy 118-frame & cloud baking until Flight 3D view is actually opened so login is instant!
+  const expViewEl = document.getElementById("view-experience");
+  if (expViewEl && !expViewEl.classList.contains("hidden")) {
+    window.__aerolinkRefreshCanvas();
+  }
 })();
 
 // 4. SMOOTH ANCHOR SCROLLING & ACTIVE NAV HIGHLIGHT

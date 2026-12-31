@@ -1,0 +1,89 @@
+/* World time dial (world-clock.js). Colours follow the light and dark theme. */
+#world-clock {
+  --wc-night: #16234f; --wc-dawn: #f59e6c; --wc-day: #8fcbff; --wc-noon: #cfe9ff; --wc-dusk: #ee7f66;
+  position: fixed; left: 20px; bottom: 20px; z-index: 45; color: var(--text-primary);
+  font: 500 13px/1.3 "Inter", "Inter Fallback", system-ui, sans-serif;
+}
+html.dark #world-clock { --wc-night: #0b1430; --wc-dawn: #b8653f; --wc-day: #2f6fb4; --wc-noon: #5a9bdc; --wc-dusk: #a84a3c; }
+#world-clock :is(.wc-button, .wc-panel) {
+  background: var(--elevated-bg); border: 1px solid var(--border-subtle);
+  box-shadow: 0 18px 44px -18px rgba(9, 25, 66, .5);
+}
+
+.wc-button {
+  display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 7px; border-radius: 9999px;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .2s ease;
+}
+.wc-button:hover, .is-open .wc-button { border-color: #246bfd; }
+.wc-button:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+
+/* The ring starts at midnight on top and runs clockwise through noon at the bottom. */
+.wc-dial {
+  position: relative; width: 44px; height: 44px; border-radius: 50%; flex: none;
+  background: conic-gradient(var(--wc-night) 0 20%, var(--wc-dawn) 27%, var(--wc-day) 34%, var(--wc-noon) 50%, var(--wc-day) 68%, var(--wc-dusk) 76%, var(--wc-night) 84%);
+}
+.wc-dial::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--elevated-bg); }
+.wc-orbit { position: absolute; inset: 0; z-index: 1; transform: rotate(calc(var(--share, 0) * 360deg)); transition: transform 1.1s cubic-bezier(.3, .9, .3, 1); }
+.wc-orbit svg {
+  position: absolute; top: -5px; left: 50%; width: 19px; height: 19px; margin-left: -9.5px;
+  color: #fff; filter: drop-shadow(0 0 1.5px #0b1a3a) drop-shadow(0 1px 2px rgba(11, 26, 58, .8));
+}
+.wc-now { display: grid; min-width: 74px; }
+.wc-now .wc-time { font-size: 17px; }
+.wc-name { font-size: 12px; color: var(--text-secondary); }
+
+.wc-time { display: inline-flex; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 22px; }
+.wc-time b { margin: 0 1px; font-weight: 700; animation: wc-blink 2s steps(1) infinite; }
+.wc-digit { height: 22px; overflow: hidden; }
+.wc-digit > span { display: block; transform: translateY(calc(var(--n, 0) * -22px)); transition: transform .7s cubic-bezier(.2, .9, .25, 1); }
+.wc-digit i { display: block; height: 22px; font-style: normal; }
+
+.wc-panel { position: absolute; left: 0; bottom: calc(100% + 12px); width: min(400px, calc(100vw - 32px)); padding: 18px; border-radius: 22px; box-sizing: border-box; transform-origin: 28px 100%; animation: wc-open .38s cubic-bezier(.2, .9, .25, 1); }
+.wc-panel[hidden] { display: none; }
+.wc-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.wc-head strong { font-size: 16px; }
+.wc-head span, .wc-scale { font-size: 12px; color: var(--text-secondary); }
+
+/* One sky behind all the lanes: every plane shows how far through the day its city is. */
+.wc-sky { position: relative; list-style: none; margin: 0; padding: 0; }
+.wc-sky::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 92px; right: 62px; border-radius: 12px;
+  background: linear-gradient(90deg, var(--wc-night) 0 19%, var(--wc-dawn) 27%, var(--wc-day) 35%, var(--wc-noon) 50%, var(--wc-day) 67%, var(--wc-dusk) 76%, var(--wc-night) 85%);
+}
+.wc-sky li { position: relative; display: grid; grid-template-columns: 82px 1fr 52px; gap: 10px; align-items: center; height: 40px; }
+.wc-city { font-weight: 600; line-height: 1.2; }
+.wc-city small { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.wc-lane { position: relative; height: 100%; margin: 0 12px; }
+.wc-lane::before {
+  content: ""; position: absolute; left: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px;
+  width: calc(var(--share, 0) * 100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85)); transition: width 1s cubic-bezier(.2, .9, .25, 1);
+}
+.wc-plane { position: absolute; top: 50%; left: calc(var(--share, 0) * 100%); width: 20px; height: 20px; margin: -10px 0 0 -10px; color: #fff; filter: drop-shadow(0 0 1.5px #0b1a3a) drop-shadow(0 1px 2px rgba(11, 26, 58, .7)); transition: left 1s cubic-bezier(.2, .9, .25, 1); }
+.wc-plane svg { display: block; width: 100%; height: 100%; animation: wc-drift 3.6s ease-in-out infinite; }
+.wc-sky li:nth-child(even) .wc-plane svg { animation-delay: -1.8s; }
+.wc-sky .wc-time { justify-self: end; font-size: 15px; }
+.wc-scale { display: flex; justify-content: space-between; margin: 6px 62px 0 92px; padding: 0 5px; font-variant-numeric: tabular-nums; }
+.wc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@keyframes wc-open { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+@keyframes wc-drift { 50% { transform: translateY(-2px) rotate(-3deg); } }
+@keyframes wc-blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  #world-clock *, #world-clock *::before { animation: none !important; transition: none !important; }
+}
+
+/* Signed-in screens are full of forms and tables, so only the dial shows there. */
+html.aerolink-has-session #world-clock { left: 10px; bottom: 10px; }
+html.aerolink-has-session .wc-button { padding: 4px; }
+html.aerolink-has-session .wc-now { display: none; }
+@media (min-width: 1101px) { .app-main { padding-bottom: 72px; } }
+
+@media (max-width: 700px) {
+  /* Half tucked into the screen edge, so it never covers a button. Opening it slides it out. */
+  #world-clock, html.aerolink-has-session #world-clock { left: -28px; bottom: 96px; transition: left .35s cubic-bezier(.2, .9, .25, 1); }
+  #world-clock.is-open, html.aerolink-has-session #world-clock.is-open { left: 10px; }
+  .wc-button { padding: 5px; }
+  .wc-now { display: none; }
+  .wc-scale span:nth-child(even) { visibility: hidden; }
+  html.aerolink-auth-route #world-clock, #auth-gate.is-open ~ #world-clock { display: none; }
+}

@@ -8,6 +8,20 @@ Main.java
 .env.*
 .git/
 .gitignore
+# Local handoff doc & docs
+AEROLINK_PROJECT_HANDOFF.md
 README.md
 DESIGN.md
+AEROLINK_HANDOFF_SUMMARY.md
 spare-parts-platform/
+AeroLinkAndroid/
+
+_EXTRA/
+CLAUDE_CHAT_SUMMARY.md
+docs/
+tests/
+backend/
+start-server.bat
+Dockerfile
+.dockerignore
+fly.toml
