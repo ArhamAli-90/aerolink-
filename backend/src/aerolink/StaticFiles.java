@@ -42,7 +42,7 @@ final class StaticFiles {
         var headers = exchange.getResponseHeaders();
         headers.set("Content-Type", TYPES.get(name.substring(name.lastIndexOf('.') + 1)));
         boolean staffPage = name.equals("admin.html") || name.equals("security.html");
-        headers.set("Cache-Control", staffPage ? "no-store" : MEDIA.matcher(name).matches() ? "public, max-age=86400" : "no-cache");
+        headers.set("Cache-Control", staffPage ? "no-store" : MEDIA.matcher(name).matches() ? "public, max-age=86400, s-maxage=86400" : "no-cache");
         if (!staffPage) headers.set("ETag", tag);
         if (!staffPage && tag.equals(exchange.getRequestHeaders().getFirst("If-None-Match"))) {
             exchange.sendResponseHeaders(304, -1);

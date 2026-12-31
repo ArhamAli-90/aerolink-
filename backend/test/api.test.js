@@ -423,9 +423,10 @@ describe("server", { concurrency: 4 }, () => {
     assert.equal(s.log(), "");
   });
 
-  test("on Render the address is found, and a missing or broken database address stops the start without showing it", async (t) => {
-    const render = { RENDER: "true", RENDER_EXTERNAL_URL: "https://aerolink.example", AEROLINK_ADMIN_PASSWORD: "Very-Long-Secret-42" };
-    await assert.rejects(startServer(t, { ...render, AEROLINK_DATABASE_URL: "" }), /Set AEROLINK_DATABASE_URL/);
-    await assert.rejects(startServer(t, { ...render, AEROLINK_DATABASE_URL: "postgresql://me:hush hush@db.example/x" }), (e) => /must look like/.test(e.message) && !/hush/.test(e.message));
+  test("on Vercel the address is found, and a missing or broken database address stops the start without showing it", async (t) => {
+    const vercel = { VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "aerolink.example", AEROLINK_ADMIN_PASSWORD: "Very-Long-Secret-42" };
+    await assert.rejects(startServer(t, { ...vercel, AEROLINK_DATABASE_URL: "" }), /Set AEROLINK_DATABASE_URL/);
+    await assert.rejects(startServer(t, { ...vercel, VERCEL_PROJECT_PRODUCTION_URL: "" }), /Set AEROLINK_ORIGIN/);
+    await assert.rejects(startServer(t, { ...vercel, AEROLINK_DATABASE_URL: "postgresql://me:hush hush@db.example/x" }), (e) => /must look like/.test(e.message) && !/hush/.test(e.message));
   });
 });

@@ -22,8 +22,11 @@ record Config(int port, Path webRoot, String dbUrl, String dbUser, String dbPass
         int port = Integer.parseInt(env("PORT", "8080"));
         Path webRoot = Path.of(env("AEROLINK_WEB_ROOT", ".")).toAbsolutePath().normalize();
         String dbFile = Path.of(env("AEROLINK_DB", "backend/data/aerolink")).toAbsolutePath().normalize().toString();
-        // Render.com gives every site its address in RENDER_EXTERNAL_URL.
-        String origin = env("AEROLINK_ORIGIN", env("RENDER_EXTERNAL_URL", "")).replaceAll("/+$", "");
+        // Vercel gives every project its address in VERCEL_PROJECT_PRODUCTION_URL, without https://.
+        boolean vercel = !env("VERCEL", "").isEmpty();
+        String vercelHost = env("VERCEL_PROJECT_PRODUCTION_URL", "");
+        String origin = env("AEROLINK_ORIGIN", vercel && !vercelHost.isEmpty() ? "https://" + vercelHost : "").replaceAll("/+$", "");
+        if (vercel && origin.isEmpty()) throw new IllegalStateException("Set AEROLINK_ORIGIN to the address of the site.");
         boolean publicMode = !origin.isEmpty();
         if (publicMode && !"https".equals(URI.create(origin).getScheme())) {
             throw new IllegalStateException("AEROLINK_ORIGIN must start with https://");
@@ -36,11 +39,13 @@ record Config(int port, Path webRoot, String dbUrl, String dbUser, String dbPass
         String databaseUrl = env("AEROLINK_DATABASE_URL", "");
         if (!databaseUrl.isEmpty()) {
             db = postgres(databaseUrl);
-        } else if (!env("RENDER", "").isEmpty()) {
-            throw new IllegalStateException("Set AEROLINK_DATABASE_URL: files on Render are lost at every restart.");
+        } else if (vercel) {
+            throw new IllegalStateException("Set AEROLINK_DATABASE_URL: files on Vercel are lost at every restart.");
         }
+        // Vercel overwrites X-Forwarded-For with the visitor's address, so it cannot be made up.
+        String clientIpHeader = env("AEROLINK_CLIENT_IP_HEADER", vercel ? "X-Forwarded-For" : "");
         return new Config(port, webRoot, db[0], db[1], db[2], origin, publicMode,
-                Boolean.parseBoolean(env("AEROLINK_TRUST_PROXY", "false")), env("AEROLINK_CLIENT_IP_HEADER", ""), adminPassword);
+                Boolean.parseBoolean(env("AEROLINK_TRUST_PROXY", "false")), clientIpHeader, adminPassword);
     }
 
     /** Turns postgresql://user:password@host/name into a JDBC address, user and password. */

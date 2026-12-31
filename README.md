@@ -20,7 +20,7 @@ Interactive aviation and flight operations portal built around a 118-frame scrol
 - `world-clock.js`, `world-clock.css` — World time dial
 - `backend/` — Java server and SQL database (H2 file, or PostgreSQL online)
 - `start-server.bat` — Builds and starts everything
-- `Dockerfile`, `render.yaml`, `fly.toml` — Deploy files for Render.com and Fly.io
+- `Dockerfile`, `vercel.json`, `fly.toml` — Deploy files for Vercel and Fly.io
 
 ## Android app
 
@@ -62,15 +62,17 @@ The Java server delivers both the website and the API. Set these environment var
 | `AEROLINK_DATABASE_URL` | PostgreSQL address, `postgresql://user:password@host/database`. Used instead of `AEROLINK_DB` |
 | `PORT` | Port, 8080 by default |
 
-## Deploy on Render and Neon (free)
+## Deploy on Vercel and Neon (free, no card)
 
-Render runs the server and Neon keeps the data, because files on a free Render server are lost at every restart.
-A free server sleeps after 15 minutes without visitors; the next visit then takes about a minute.
+Vercel builds the `Dockerfile` and runs the Java server. Neon keeps the data, because files on Vercel are lost at
+every restart. The server stops after 5 minutes without visitors, so the next visit takes a few seconds longer.
 
 1. On https://neon.com create a project in **AWS Europe (Frankfurt)** and copy its connection string.
-2. On https://render.com choose **New > Blueprint** and pick this repository. `render.yaml` has the settings.
-3. Paste the connection string as `AEROLINK_DATABASE_URL` and choose `AEROLINK_ADMIN_PASSWORD`
-   (12+ characters, an uppercase letter and a number). Never put either of them in this repository.
+2. On https://vercel.com choose **Add New > Project**, pick this repository and the framework preset **Container**.
+3. Add these environment variables for Production, then deploy. Never put the first two in this repository.
+   - `AEROLINK_DATABASE_URL`: the connection string
+   - `AEROLINK_ADMIN_PASSWORD`: 12+ characters, an uppercase letter and a number
+   - `PORT`: `8080`
 
 The tables and the first administrator are created on the first start.
 

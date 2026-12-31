@@ -20,9 +20,8 @@ _EXTRA/
 CLAUDE_CHAT_SUMMARY.md
 docs/
 tests/
-backend/
 start-server.bat
-Dockerfile
-.dockerignore
 fly.toml
-render.yaml
+backend/test/
+backend/data/
+backend/out/
