@@ -251,3 +251,6 @@ dl.staff-result div:last-child { border-bottom: 0; }
   .staff-form-row { grid-template-columns: 1fr; }
   .book-progress .is-now { flex: 3; font-size: 14px; }
 }
+
+/* Round back buttons keep their shape next to long titles. */
+[data-book-back] { flex: none; }

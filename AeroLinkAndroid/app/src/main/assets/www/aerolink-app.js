@@ -534,6 +534,8 @@
     if (stepKey === "fare") renderFareStep();
     if (stepKey === "seat") openSeatStep();
     if (stepKey === "pay") renderPayStep();
+    // Each step starts at its top, not where the last step was scrolled to.
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   // ================= VIEW 2 BOOKING ROUTE ARC: SMOOTH 60FPS FORWARD GLIDE =================

@@ -1,5 +1,5 @@
-# Change the name in both places before the first deploy. Steps are in README.md.
-app = "aerolink-change-me"
+# The name is in two places: app and AEROLINK_ORIGIN. Change both together. Steps are in README.md.
+app = "aerolink-arham90"
 primary_region = "fra"
 kill_signal = "SIGTERM"
 kill_timeout = 10
@@ -7,7 +7,7 @@ kill_timeout = 10
 [build]
 
 [env]
-  AEROLINK_ORIGIN = "https://aerolink-change-me.fly.dev"
+  AEROLINK_ORIGIN = "https://aerolink-arham90.fly.dev"
   AEROLINK_CLIENT_IP_HEADER = "Fly-Client-IP"
 
 # The database lives here and survives restarts and deploys.
