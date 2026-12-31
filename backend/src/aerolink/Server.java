@@ -217,8 +217,8 @@ public final class Server {
         System.setProperty("jdk.httpserver.maxConnections", "500");
 
         Config config = Config.fromEnvironment();
-        Files.createDirectories(Path.of(config.dbUrl().substring("jdbc:h2:file:".length())).getParent());
-        Database db = new Database(config.dbUrl());
+        if (config.dbUrl().startsWith(Config.H2_FILE)) Files.createDirectories(Path.of(config.dbUrl().substring(Config.H2_FILE.length())).getParent());
+        Database db = new Database(config.dbUrl(), config.dbUser(), config.dbPassword());
         Seed.run(db, config);
         Server app = new Server(config, db);
 

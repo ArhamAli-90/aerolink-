@@ -25,3 +25,4 @@ start-server.bat
 Dockerfile
 .dockerignore
 fly.toml
+render.yaml

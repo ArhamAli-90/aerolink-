@@ -1,23 +1,33 @@
 // Security and booking tests against a real server with its own temporary database.
 // Run after building the backend: node --test backend/test/api.test.js
+// To test on PostgreSQL instead of H2, set AEROLINK_TEST_POSTGRES=127.0.0.1:5432 (a throwaway server, user "postgres").
 const { describe, test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
+const { execFile, spawn } = require("node:child_process");
+const { promisify } = require("node:util");
 const core = require("../../booking-core.js");
 const { java } = require("./java.js");
 
 const ROOT = path.join(__dirname, "..", "..");
 const PASSWORD = "Testing-Pass1";
+const POSTGRES = process.env.AEROLINK_TEST_POSTGRES;
 const DATE = core.addDays(core.todayIso(), 40);
+
+const postgresSql = (database, sql) => promisify(execFile)(java(), ["-cp", path.join(ROOT, "backend/lib/*"), path.join(__dirname, "PostgresSql.java"), `${POSTGRES}/${database}`, sql]);
 
 /** Starts a server on a free port with an empty database, and stops it when the test ends. */
 async function startServer(t, env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aerolink-test-"));
   const port = 20000 + Math.floor(Math.random() * 30000);
+  const database = path.basename(dir).toLowerCase().replace(/[^a-z0-9]/g, "_") + "_" + port;
+  if (POSTGRES) {
+    await postgresSql("postgres", `CREATE DATABASE ${database}`);
+    env = { AEROLINK_DATABASE_URL: `postgresql://postgres:test@${POSTGRES}/${database}`, ...env };
+  }
   const child = spawn(java(), ["-cp", [path.join(ROOT, "backend/out"), path.join(ROOT, "backend/lib/*")].join(path.delimiter), "aerolink.Server"], {
     env: { ...process.env, PORT: String(port), AEROLINK_WEB_ROOT: ROOT, AEROLINK_DB: path.join(dir, "db"), ...env }
   });
@@ -36,7 +46,7 @@ async function startServer(t, env = {}) {
     child.stdout.on("data", (d) => String(d).includes("running") && resolve());
     exited.then(() => reject(new Error(`Server stopped: ${log}`)));
   });
-  return { port, dir, stop, log: () => log };
+  return { port, dir, database, stop, log: () => log };
 }
 
 /** A browser of its own: keeps its cookie between calls. */
@@ -402,5 +412,20 @@ describe("server", { concurrency: 4 }, () => {
     for (let i = 0; i < 60 && !blocked; i++) if ((await login("203.0.113.5", `nobody${i}@example.com`, "Wrong-Pass1")).status === 429) blocked = i;
     assert.ok(blocked > 0, "one address guessing many accounts is stopped");
     assert.equal((await login("203.0.113.6", "admin@aerolink.com", "Very-Long-Secret-42")).status, 200);
+  });
+
+  test("the server recovers when a sleeping database has closed its connections", { skip: !POSTGRES }, async (t) => {
+    const s = await startServer(t);
+    const a = await passenger(s, "Nadia");
+    await postgresSql("postgres", `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${s.database}'`);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    assert.equal((await a.get("/api/session")).data.account.id, a.id);
+    assert.equal(s.log(), "");
+  });
+
+  test("on Render the address is found, and a missing or broken database address stops the start without showing it", async (t) => {
+    const render = { RENDER: "true", RENDER_EXTERNAL_URL: "https://aerolink.example", AEROLINK_ADMIN_PASSWORD: "Very-Long-Secret-42" };
+    await assert.rejects(startServer(t, { ...render, AEROLINK_DATABASE_URL: "" }), /Set AEROLINK_DATABASE_URL/);
+    await assert.rejects(startServer(t, { ...render, AEROLINK_DATABASE_URL: "postgresql://me:hush hush@db.example/x" }), (e) => /must look like/.test(e.message) && !/hush/.test(e.message));
   });
 });

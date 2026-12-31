@@ -7,10 +7,10 @@ Browser (HTML, CSS, JavaScript)
    |  HTTPS, same address, JSON
 Java 21 server (backend/src/aerolink)   website files + /api
    |  JDBC, parameters only
-H2 SQL database (backend/data)
+SQL database: H2 file (backend/data) or PostgreSQL
 ```
 
-The server uses Java's built-in HTTP server and one library, the H2 database. The browser shows data; the server decides everything.
+The server uses Java's built-in HTTP server and two database drivers, H2 and PostgreSQL. The browser shows data; the server decides everything.
 
 ## 2. Files
 
@@ -56,7 +56,7 @@ The server uses Java's built-in HTTP server and one library, the H2 database. Th
 
 | Decision | Reason |
 | --- | --- |
-| H2 instead of MySQL or PostgreSQL | Free, no installation, one file. The SQL is standard, so moving later is small |
+| H2 on your own PC, PostgreSQL online | H2 needs no installation. Free hosts lose files at restart, so online data lives in PostgreSQL. The same SQL runs on both |
 | No web framework | Few addresses, one library to keep updated |
 | Fares come from a formula on route and date | The same search always shows the same price |
 

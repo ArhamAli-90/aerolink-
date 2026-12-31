@@ -18,9 +18,9 @@ Interactive aviation and flight operations portal built around a 118-frame scrol
 - `vercel.json` — Edge CDN cache headers (`immutable` caching for `/frames/*`) and clean static routing for Vercel
 - `api.js`, `boot.js` — Calls to the server, and the first paint
 - `world-clock.js`, `world-clock.css` — World time dial
-- `backend/` — Java server and SQL database (H2)
+- `backend/` — Java server and SQL database (H2 file, or PostgreSQL online)
 - `start-server.bat` — Builds and starts everything
-- `Dockerfile`, `fly.toml` — Deploy files for Fly.io
+- `Dockerfile`, `render.yaml`, `fly.toml` — Deploy files for Render.com and Fly.io
 
 ## Android app
 
@@ -59,7 +59,20 @@ The Java server delivers both the website and the API. Set these environment var
 | `AEROLINK_TRUST_PROXY` | `true` when an HTTPS proxy sits in front of the server |
 | `AEROLINK_CLIENT_IP_HEADER` | Header in which the host sends the visitor's address. `Fly-Client-IP` on Fly.io |
 | `AEROLINK_DB` | Database file. Must be on a disk that survives restarts |
+| `AEROLINK_DATABASE_URL` | PostgreSQL address, `postgresql://user:password@host/database`. Used instead of `AEROLINK_DB` |
 | `PORT` | Port, 8080 by default |
+
+## Deploy on Render and Neon (free)
+
+Render runs the server and Neon keeps the data, because files on a free Render server are lost at every restart.
+A free server sleeps after 15 minutes without visitors; the next visit then takes about a minute.
+
+1. On https://neon.com create a project in **AWS Europe (Frankfurt)** and copy its connection string.
+2. On https://render.com choose **New > Blueprint** and pick this repository. `render.yaml` has the settings.
+3. Paste the connection string as `AEROLINK_DATABASE_URL` and choose `AEROLINK_ADMIN_PASSWORD`
+   (12+ characters, an uppercase letter and a number). Never put either of them in this repository.
+
+The tables and the first administrator are created on the first start.
 
 ## Deploy on Fly.io
 

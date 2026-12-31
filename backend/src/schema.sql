@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS airlines (
   base_fare INT NOT NULL,
   badge_bg VARCHAR(40) NOT NULL,
   accent_text VARCHAR(40) NOT NULL,
-  image_src CLOB NOT NULL,
+  image_src TEXT NOT NULL,
   status VARCHAR(10) NOT NULL CHECK (status IN ('ACTIVE', 'PAUSED')),
   is_core BOOLEAN NOT NULL DEFAULT FALSE
 );
