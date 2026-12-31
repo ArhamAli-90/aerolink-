@@ -4,5 +4,5 @@
     <string name="splash_tagline">Your whole trip, in one hand</string>
     <!-- Address of the AeroLink server, for example https://aerolink.example. Login and booking need it.
          While it is empty the app shows the bundled website only. -->
-    <string name="aerolink_server_url" translatable="false"></string>
+    <string name="aerolink_server_url" translatable="false">https://aerolink-arham90.fly.dev</string>
 </resources>
